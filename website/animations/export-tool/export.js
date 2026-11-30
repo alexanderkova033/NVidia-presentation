@@ -1,5 +1,5 @@
-/* Exports the three animations as GIF + final-frame PNG into ../export/.
- * Usage: node export.js [cpuGpu stockStory flyBrain]
+/* Exports the animations as GIF + final-frame PNG into presentation/media/.
+ * Usage: node export.js [name ...]   (no names = all)
  * No dependencies: headless Chrome renders and encodes (see capture.html) and posts the bytes here.
  */
 'use strict';
@@ -11,8 +11,9 @@ const { spawn } = require('child_process');
 const { pathToFileURL } = require('url');
 
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const OUT = path.join(__dirname, '..', 'export');
-const names = process.argv.slice(2).length ? process.argv.slice(2) : ['cpuGpu', 'stockStory', 'flyBrain'];
+const OUT = path.join(__dirname, '..', '..', '..', 'presentation', 'media');
+const names = process.argv.slice(2).length ? process.argv.slice(2) : ['cpuGpu', 'stockStory', 'flyBrain', 'journey', 'boardBrain', 'flyZoom', 'flyDecides',
+  'actDivider-I', 'actDivider-II', 'actDivider-III', 'actDivider-IV'];
 fs.mkdirSync(OUT, { recursive: true });
 
 let pending = null;

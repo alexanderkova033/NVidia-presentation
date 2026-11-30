@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NVIDIA & Jensen Huang — class activities</title>
+<link rel="stylesheet" href="shared/theme.css">
+<style>
+  body { min-height: 100vh; }
+  #hero { position: fixed; inset: 0; opacity: .35; z-index: 0; }
+  main { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 7vh 5vw; }
+  h1 { font-size: clamp(42px, 8vw, 110px); margin: .1em 0 .2em; font-weight: 400; }
+  .lead { font-size: clamp(16px, 2vw, 22px); color: #d6d9dd; max-width: 720px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin-top: 5vh; }
+  a.card { display: block; text-decoration: none; color: var(--ink); background: rgba(17,19,23,.92); border: 2px solid var(--line, #2a2f37); padding: 24px; transition: transform .15s, border-color .15s; }
+  a.card:hover { transform: translateY(-4px); }
+  a.card .display { font-size: clamp(30px, 3.4vw, 44px); margin: .25em 0 .2em; }
+  a.card p { margin: 0; color: #c4c9cf; line-height: 1.45; }
+  .lab { border-color: var(--cyan) !important; } .lab .display { color: var(--cyan); }
+  .trade { border-color: var(--red) !important; } .trade .display { color: var(--red); }
+  .quiz { border-color: var(--green) !important; } .quiz .display { color: var(--green); }
+  footer { margin-top: 6vh; color: var(--dim); font-size: 13px; }
+</style>
+</head>
+<body class="scanlines">
+<div id="hero"></div>
+<main>
+  <span class="tag green">Class presentation · December 2026</span>
+  <h1 class="display">NVIDIA <span class="green">&amp; Jensen Huang</span></h1>
+  <p class="lead">The rise, the crisis, the brain. Interactive activities that go with the presentation.</p>
+  <div class="grid">
+    <a class="card lab" href="fly-brain-lab/index.html"><span class="tag" style="background:var(--cyan);color:#000">Act IV</span><div class="display">Fly-Brain Lab</div><p>Predict what a fruit fly decides, then watch its brain decide it. Cut neurons and see what breaks.</p></a>
+    <a class="card trade" href="trade-the-crisis/index.html"><span class="tag">Act III</span><div class="display">Trade the Crisis</div><p>Four teams bet on how the stock reacted to the real November 2026 headlines.</p></a>
+    <a class="card quiz" href="quiz/index.html"><span class="tag green">Finale</span><div class="display">The Quiz</div><p>10 questions, 20 seconds each. Faster answers score more.</p></a>
+  </div>
+  <p style="margin-top:14px"><a href="quiz/index.html?stage" style="color:var(--gold)">Presenter: open the quiz in projector (stage) mode ▸</a></p>
+  <footer>A student project — not affiliated with NVIDIA. Allegations mentioned in the presentation are reported claims, not proven facts.</footer>
+</main>
+<script src="animations/flyBrain.js"></script>
+<script>
+  try { if (window.Art && Art.flyBrain) Art.flyBrain(document.getElementById("hero"), { counters: false }).start(); } catch (e) {}
+</script>
+</body>
+</html>

@@ -1,3 +1,5 @@
+> Note: this is the original v1 outline and fact sheet. The current slide content lives in `presentation/build-deck.js`; file paths below are from v1.
+
 # NVIDIA: The Wildest Month in Tech — class presentation (30 min)
 
 Audience: classmates (high school / early college), many half-listening. Every slide must land its ONE point in 3 seconds: giant number or giant word, minimal text.

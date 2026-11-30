@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fly Brain Lab — Can wiring make a decision?</title>
-<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="../shared/theme.css">
 <style>
   body { overflow: hidden; }
   .app { display: grid; grid-template-rows: auto 1fr auto; height: 100vh; }
@@ -60,7 +60,7 @@
 <body class="scanlines">
 <div class="app">
   <header>
-    <a class="back" href="index.html#13">◀ DECK</a>
+    <a class="back" href="../index.html">◀ HOME</a>
     <h1 class="display">Fly Brain <span class="green glow-green">Lab</span></h1>
     <div class="facts">Real fly brain: <b>139,255 neurons</b> · <b>~50 million</b> connections (FlyWire, 2024)<br>
       This model: <b>15 neuron groups</b> wired like the real circuits · same rule: <b>wiring → decision</b></div>
@@ -412,7 +412,7 @@
       title: "Starving + poisoned dessert", setup: "Same bitter sugar — but now the fly hasn't eaten for a long time.",
       q: "Does hunger change the decision?", opts: ["Feed", "Escape", "Groom", "Walk away"], answer: "FEED",
       apply() { reset(); setSlider("sug", 0.8); setSlider("bit", 0.8); setSlider("hung", 1); },
-      science: "Real starving flies accept bitter food they normally refuse: hunger turns DOWN the bitter pathway. Same brain, same food, different body state → different choice.",
+      science: "Real starving flies accept bitter food they normally refuse: hunger turns DOWN the bitter pathway. Same brain, same food, different body state → different choice. <br><b class='gold'>Sound familiar?</b> NVIDIA's board did the same: same scandal, same profits — one new signal (pressure from senior government officials) and the board flipped from “remove the CEO” to “reinstate him”.",
     },
     {
       title: "Dinner vs. danger", setup: "The fly is happily eating sugar… then a bird's shadow swoops in.",
