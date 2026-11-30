@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Art demo — cpuGpu · stockStory · flyBrain</title>
+<style>
+  html, body { margin: 0; background: #07080a; color: #fff; }
+  body { font-family: Impact, "Arial Narrow Bold", "Arial Black", sans-serif; }
+  header { padding: 28px 4vw 8px; }
+  h1 { margin: 0; font-size: clamp(28px, 5vw, 64px); font-weight: 400; letter-spacing: .02em; color: #76ff03; }
+  header p { margin: 6px 0 0; font: 15px/1.5 system-ui, sans-serif; color: #b9c0b4; max-width: 70ch; }
+  code { font: 13px ui-monospace, Consolas, monospace; color: #ffd60a; }
+  section { padding: 22px 4vw; }
+  .bar { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; }
+  h2 { margin: 0; font-size: clamp(20px, 2.6vw, 34px); font-weight: 400; letter-spacing: .03em; }
+  .bar span { font: 14px system-ui, sans-serif; color: #8d9488; }
+  button { font: inherit; font-size: 16px; letter-spacing: .05em; color: #07080a; background: #76ff03;
+           border: 0; border-radius: 4px; padding: 6px 16px; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #ffd60a; outline-offset: 2px; }
+  .slide { aspect-ratio: 16 / 9; width: 100%; max-height: 92vh; margin: 0 auto;
+           border: 1px solid #1d2219; position: relative; overflow: hidden; }
+  body.shot header, body.shot section { display: none; }
+  #shot { position: fixed; inset: 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>SIGNATURE ANIMATIONS</h1>
+  <p>Each one registers <code>window.Art.&lt;name&gt;(el)</code> and returns <code>{ start(), stop() }</code>.
+     They start when scrolled into view and stop when they leave. Single frame for checking:
+     <code>demo.html?shot=stockStory&amp;t=6.5</code>.</p>
+</header>
+
+<section>
+  <div class="bar"><h2>cpuGpu</h2><span>slide 3 · loops every 9 s</span><button data-replay="cpuGpu">REPLAY</button></div>
+  <div class="slide" data-art="cpuGpu"></div>
+</section>
+<section>
+  <div class="bar"><h2>stockStory</h2><span>slides 1 and 17 · plays once, about 10 s</span><button data-replay="stockStory">REPLAY</button></div>
+  <div class="slide" data-art="stockStory"></div>
+</section>
+<section>
+  <div class="bar"><h2>flyBrain</h2><span>slide 13 · runs until stopped</span><button data-replay="flyBrain">REPLAY</button></div>
+  <div class="slide" data-art="flyBrain"></div>
+</section>
+
+<script src="cpuGpu.js"></script>
+<script src="stockStory.js"></script>
+<script src="flyBrain.js"></script>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search), shot = q.get('shot');
+  if (shot && window.Art[shot]) {               // single still frame, full window
+    document.body.className = 'shot';
+    var box = document.createElement('div');
+    box.id = 'shot';
+    document.body.appendChild(box);
+    var inst = window.Art[shot](box);
+    if (q.get('t') === null) inst.start(); else inst.renderAt(parseFloat(q.get('t')));
+    return;
+  }
+  var live = {};
+  Array.prototype.forEach.call(document.querySelectorAll('[data-art]'), function (el) {
+    live[el.dataset.art] = window.Art[el.dataset.art](el);
+  });
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) {
+      var inst = live[en.target.dataset.art];
+      if (en.isIntersecting) inst.start(); else inst.stop();
+    });
+  }, { threshold: 0.35 });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-art]'), function (el) { io.observe(el); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-replay]'), function (btn) {
+    btn.addEventListener('click', function () { live[btn.dataset.replay].start(); });
+  });
+})();
+</script>
+</body>
+</html>

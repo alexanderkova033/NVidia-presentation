@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Quiz</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+  body { overflow-x: hidden; }
+  main {
+    min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, 3vw) max(16px, env(safe-area-inset-bottom));
+    max-width: 1800px; margin: 0 auto;
+  }
+  [hidden] { display: none !important; }
+  .screen { flex: 1; display: flex; flex-direction: column; gap: clamp(12px, 2.5vh, 32px); }
+  .center { justify-content: center; align-items: center; text-align: center; }
+
+  /* ---------- start ---------- */
+  .huge { font-size: clamp(64px, 18vw, 260px); margin: 0; }
+  .sub { font-size: clamp(16px, 2.2vw, 34px); color: var(--dim); margin: 0; max-width: 40ch; }
+  .nick { display: flex; flex-direction: column; gap: 8px; width: min(100%, 520px); text-align: left; }
+  .nick label { font-family: var(--display); text-transform: uppercase; color: var(--cyan); font-size: 20px; letter-spacing: .05em; }
+  .nick input {
+    font: 700 22px var(--body); padding: 14px 16px; background: var(--bg2); color: var(--ink);
+    border: 2px solid #2a2e35; border-radius: 0; width: 100%;
+  }
+  .nick input:focus { outline: none; border-color: var(--green); }
+  .btn.big { font-size: clamp(26px, 4vw, 56px); min-height: 64px; }
+  .btn:focus-visible, .answer:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+  .stage-url { font-family: var(--display); font-size: clamp(28px, 5vw, 110px); color: var(--green); word-break: break-all; line-height: 1; margin: 0; }
+  .hint { font-size: clamp(14px, 1.6vw, 30px); color: var(--dim); margin: 0; }
+
+  /* ---------- HUD ---------- */
+  .hud { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .hud .stat { font-family: var(--display); text-transform: uppercase; font-size: clamp(18px, 2.4vw, 40px); }
+  .streak { color: var(--gold); }
+  .timer { position: relative; height: clamp(10px, 1.4vh, 22px); background: var(--bg2); overflow: hidden; }
+  .timer-fill { position: absolute; inset: 0; background: var(--green); transform-origin: left; }
+  .timer-fill.warn { background: var(--gold); }
+  .timer-fill.danger { background: var(--red); }
+  .secs { font-family: var(--display); font-size: clamp(20px, 3vw, 56px); color: var(--ink); min-width: 2ch; text-align: right; }
+
+  .question { font-size: clamp(30px, 6vw, 120px); margin: 0; }
+  body.stage .question { font-size: clamp(40px, 6.5vw, 170px); }
+
+  /* ---------- answers ---------- */
+  .answers { display: grid; grid-template-columns: 1fr; gap: clamp(10px, 1.4vw, 24px); }
+  @media (min-width: 640px) { .answers { grid-template-columns: 1fr 1fr; } }
+  .answer {
+    display: flex; align-items: center; gap: .6em; text-align: left; cursor: pointer;
+    min-height: clamp(68px, 13vh, 220px); padding: .4em .8em; border: 0;
+    font-family: var(--display); text-transform: uppercase; line-height: 1;
+    font-size: clamp(20px, 3.2vw, 64px); color: #000;
+    transition: opacity .25s, transform .1s, filter .1s;
+  }
+  body.stage .answer { font-size: clamp(26px, 3.6vw, 96px); cursor: default; }
+  .answer .sym { font-size: 1.2em; flex: none; width: 1.2em; text-align: center; }
+  .answer .key { margin-left: auto; font-size: .55em; opacity: .55; }
+  .answer[data-i="0"] { background: var(--red); color: #fff; }
+  .answer[data-i="1"] { background: var(--cyan); }
+  .answer[data-i="2"] { background: var(--gold); }
+  .answer[data-i="3"] { background: var(--green); }
+  .answer:not(:disabled):hover { filter: brightness(1.12); transform: translateY(-2px); }
+  .answer:disabled { cursor: default; }
+  .answers.done .answer:not(.correct) { opacity: .22; }
+  .answers.done .answer.picked:not(.correct) { opacity: .55; outline: 4px dashed #fff; outline-offset: -8px; }
+  .answer.correct { box-shadow: 0 0 0 5px #fff, 0 0 40px rgba(118,255,3,.7); animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(1.03); } }
+
+  /* ---------- feedback ---------- */
+  .feedback { display: flex; flex-direction: column; gap: 10px; }
+  .verdict { font-size: clamp(36px, 8vw, 150px); margin: 0; }
+  .why { font-size: clamp(17px, 2.2vw, 46px); margin: 0; max-width: 60ch; line-height: 1.3; }
+  body.stage .why { font-size: clamp(22px, 2.8vw, 64px); }
+  .points { font-family: var(--display); font-size: clamp(22px, 3vw, 56px); color: var(--gold); }
+  .row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+
+  .flash-good { animation: flashGood .6s ease-out; }
+  .flash-bad { animation: shake .45s; }
+  @keyframes flashGood { 0% { background: rgba(118,255,3,.45); } 100% { background: transparent; } }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); background: rgba(255,45,85,.25); }
+    20% { transform: translateX(-14px); } 40% { transform: translateX(12px); }
+    60% { transform: translateX(-8px); } 80% { transform: translateX(5px); }
+  }
+
+  /* ---------- end ---------- */
+  .end-name { font-size: clamp(28px, 6vw, 90px); color: var(--cyan); margin: 0; word-break: break-word; }
+  .end-score { font-size: clamp(80px, 24vw, 360px); margin: 0; color: var(--gold); }
+  .end-count { font-size: clamp(28px, 6vw, 100px); margin: 0; }
+  .rank { font-size: clamp(30px, 7vw, 120px); margin: 0; }
+  #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 40; }
+  .keys-hint { color: var(--dim); font-size: clamp(12px, 1.2vw, 22px); margin: 0; }
+  @media (hover: none) { .keys-hint, .answer .key { display: none; } }
+</style>
+</head>
+<body class="scanlines">
+<canvas id="confetti" hidden></canvas>
+<main>
+  <!-- START -->
+  <section id="start" class="screen center">
+    <span class="tag">Final round</span>
+    <h1 class="display huge glow-green">The <span class="green">Quiz</span></h1>
+    <p class="sub">10 questions · 20 seconds each · faster = more points</p>
+
+    <form id="player-start" class="center screen" style="flex:0">
+      <div class="nick">
+        <label for="nickname">Nickname (optional)</label>
+        <input id="nickname" maxlength="20" autocomplete="off" placeholder="e.g. GPU Goblin">
+      </div>
+      <button class="btn big" type="submit">Start ▶</button>
+    </form>
+
+    <div id="stage-start" class="center screen" style="flex:0" hidden>
+      <p class="hint">Players: open quiz.html on your phone</p>
+      <p class="stage-url" id="player-url"></p>
+      <p class="hint">Presenter: press <b>Space</b> or <b>→</b> to start</p>
+    </div>
+  </section>
+
+  <!-- QUESTION -->
+  <section id="play" class="screen" hidden>
+    <div class="hud">
+      <span class="stat" id="qnum">Q1/10</span>
+      <span class="stat streak" id="streak"></span>
+      <span class="stat gold" id="score"></span>
+    </div>
+    <div class="row" style="flex-wrap:nowrap">
+      <div class="timer" style="flex:1"><div class="timer-fill" id="timer-fill"></div></div>
+      <span class="secs" id="secs">20</span>
+    </div>
+    <h2 class="display question" id="question"></h2>
+    <div class="answers" id="answers" role="group" aria-label="Answers"></div>
+    <div class="feedback" id="feedback" aria-live="assertive" aria-atomic="true"></div>
+    <p class="keys-hint" id="keys-hint"></p>
+  </section>
+
+  <!-- END -->
+  <section id="end" class="screen center" hidden>
+    <span class="tag green">Final score</span>
+    <p class="display end-name" id="end-name"></p>
+    <p class="display end-score glow-gold" id="end-score">0</p>
+    <p class="display end-count" id="end-count"></p>
+    <p class="display rank glow-green green" id="end-rank"></p>
+    <button class="btn big" id="again" type="button">Play again ↻</button>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- data: first option is always the correct one ----------
+  const QUESTIONS = [
+    { q: "What does NVIDIA mainly sell that powers AI?",
+      a: ["GPUs (graphics chips)", "Smartphones", "Social media ads", "Electric cars"],
+      why: "GPUs do thousands of simple calculations at once, perfect for AI." },
+    { q: "In Oct 2025 NVIDIA became the first company ever worth…?",
+      a: ["$5 trillion", "$1 trillion", "$500 billion", "$10 trillion"],
+      why: "Oct 29, 2025." },
+    { q: "NVIDIA's revenue in ONE quarter (Aug–Oct 2026) was about…?",
+      a: ["$116 billion", "$11.6 billion", "$1.2 billion", "$500 billion"],
+      why: "$115.8B, up 103% from a year earlier." },
+    { q: "What is \"Vera Rubin\"?",
+      a: ["NVIDIA's new AI supercomputer platform", "A new video game", "NVIDIA's new CEO", "A Chinese chip factory"],
+      why: "Named after the astronomer who found evidence of dark matter; started shipping fall 2026." },
+    { q: "Why does the US limit NVIDIA's AI chip sales to China?",
+      a: ["National security — AI chips are seen as strategic", "They are too expensive", "China banned video games", "The chips don't work there"],
+      why: "Advanced AI chips are treated almost like strategic weapons tech." },
+    { q: "What happened on Nov 12, 2026?",
+      a: ["CEO Jensen Huang resigned", "NVIDIA was bought by Apple", "NVIDIA went bankrupt", "NVIDIA moved to China"],
+      why: "CFO Colette Kress became interim CEO." },
+    { q: "Who took over as interim CEO?",
+      a: ["Colette Kress, the CFO", "Elon Musk", "Sam Altman", "Nobody"],
+      why: "She kept her CFO job at the same time." },
+    { q: "Why was Jensen Huang reinstated on Nov 23?",
+      a: ["The board reversed course after input from senior US government officials", "He won a court case", "Shareholders voted online", "He bought the company back"],
+      why: "The board said so in its announcement; an independent investigation is ongoing." },
+    { q: "How many neurons are in the fully mapped fruit-fly brain?",
+      a: ["About 140,000", "About 100", "About 86 billion", "About 1 million"],
+      why: "FlyWire mapped 139,255 neurons and ~50 million connections (86 billion is a human brain)." },
+    { q: "A human brain uses about 20 watts. One AI server rack uses about…?",
+      a: ["Over 100,000 watts", "20 watts", "200 watts", "2 watts"],
+      why: "That efficiency gap is why chipmakers study biology." }
+  ];
+  const SLOTS = [
+    { letter: "A", sym: "▲" }, { letter: "B", sym: "◆" },
+    { letter: "C", sym: "●" }, { letter: "D", sym: "■" }
+  ];
+  const TIME_LIMIT = 20; // seconds
+  const RANKS = [
+    { min: 9, title: "Trillion-Dollar Brain" },
+    { min: 7, title: "AI Tycoon" },
+    { min: 4, title: "Chip Hunter" },
+    { min: 0, title: "GPU Intern" }
+  ];
+
+  const STAGE = new URLSearchParams(location.search).has("stage");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- state ----------
+  let state = "start";      // start | ask | answered | end
+  let index = 0, score = 0, correctCount = 0, streak = 0;
+  let order = [];           // shuffled options for current question: [{text, correct}]
+  let deadline = 0, rafId = 0;
+  let nickname = "";
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function show(id) {
+    ["start", "play", "end"].forEach((s) => { $(s).hidden = s !== id; });
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  // ---------- flow ----------
+  function startGame() {
+    index = 0; score = 0; correctCount = 0; streak = 0;
+    stopConfetti();
+    show("play");
+    askQuestion();
+  }
+
+  function askQuestion() {
+    const item = QUESTIONS[index];
+    order = shuffle(item.a.map((text, i) => ({ text, correct: i === 0 })));
+    state = "ask";
+
+    $("qnum").textContent = "Q" + (index + 1) + "/" + QUESTIONS.length;
+    $("question").textContent = item.q;
+    updateHud();
+    $("feedback").innerHTML = "";
+    $("keys-hint").textContent = STAGE ? "Space / → reveal answer" : "Keys: 1–4 or A–D";
+
+    const box = $("answers");
+    box.classList.remove("done");
+    box.innerHTML = "";
+    order.forEach((opt, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "answer";
+      b.dataset.i = i;
+      b.innerHTML = '<span class="sym" aria-hidden="true">' + SLOTS[i].sym + "</span>" +
+        "<span>" + escapeHtml(opt.text) + "</span>" +
+        '<span class="key" aria-hidden="true">' + SLOTS[i].letter + "</span>";
+      b.setAttribute("aria-label", SLOTS[i].letter + ": " + opt.text);
+      if (STAGE) b.tabIndex = -1;
+      else b.addEventListener("click", () => answer(i));
+      box.appendChild(b);
+    });
+    if (!STAGE) box.firstChild.focus({ preventScroll: true });
+
+    deadline = performance.now() + TIME_LIMIT * 1000;
+    tick();
+  }
+
+  function tick() {
+    const left = Math.max(0, deadline - performance.now()) / 1000;
+    const frac = left / TIME_LIMIT;
+    const fill = $("timer-fill");
+    fill.style.transform = "scaleX(" + frac + ")";
+    fill.classList.toggle("warn", frac <= 0.5 && frac > 0.25);
+    fill.classList.toggle("danger", frac <= 0.25);
+    $("secs").textContent = Math.ceil(left);
+    if (left <= 0) {
+      rafId = 0;
+      if (STAGE) return;          // presenter reveals manually
+      answer(-1);                 // time's up = wrong
+      return;
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function stopTimer() {
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = 0;
+  }
+
+  // picked = -1 means timeout
+  function answer(picked) {
+    if (state !== "ask") return;
+    state = "answered";
+    const left = Math.max(0, deadline - performance.now()) / 1000;
+    stopTimer();
+
+    const correctIdx = order.findIndex((o) => o.correct);
+    const right = picked === correctIdx;
+    let gained = 0;
+    if (right) {
+      gained = 500 + Math.round(500 * (left / TIME_LIMIT));
+      score += gained; correctCount++; streak++;
+    } else {
+      streak = 0;
+    }
+
+    markAnswers(correctIdx, picked);
+    updateHud();
+
+    const item = QUESTIONS[index];
+    const last = index === QUESTIONS.length - 1;
+    const verdict = right
+      ? '<p class="display verdict green glow-green">Correct!</p>'
+      : '<p class="display verdict red glow-red">' + (picked === -1 ? "Time's up!" : "Nope!") + "</p>" +
+        '<p class="why"><b>Answer: ' + SLOTS[correctIdx].sym + " " + escapeHtml(order[correctIdx].text) + "</b></p>";
+    $("feedback").innerHTML = verdict +
+      (right ? '<span class="points">+' + gained + (streak > 1 ? " · 🔥 " + streak + " in a row" : "") + "</span>" : "") +
+      '<p class="why">' + escapeHtml(item.why) + "</p>" +
+      '<div class="row"><button class="btn big" id="next" type="button">' + (last ? "See score ▶" : "Next ▶") + "</button></div>";
+    $("next").addEventListener("click", next);
+    $("next").focus({ preventScroll: true });
+    $("keys-hint").textContent = "Enter / Space: next";
+
+    flash(right ? "flash-good" : "flash-bad");
+    if (navigator.vibrate && !right) navigator.vibrate(120);
+  }
+
+  // Stage mode: reveal without scoring
+  function reveal() {
+    if (state !== "ask") return;
+    state = "answered";
+    stopTimer();
+    const correctIdx = order.findIndex((o) => o.correct);
+    markAnswers(correctIdx, -1);
+    const last = index === QUESTIONS.length - 1;
+    $("feedback").innerHTML = '<p class="why">' + escapeHtml(QUESTIONS[index].why) + "</p>";
+    $("keys-hint").textContent = last ? "Space / → finish" : "Space / → next question";
+  }
+
+  function markAnswers(correctIdx, picked) {
+    const box = $("answers");
+    box.classList.add("done");
+    Array.from(box.children).forEach((b, i) => {
+      b.disabled = true;
+      if (i === correctIdx) b.classList.add("correct");
+      if (i === picked) b.classList.add("picked");
+    });
+  }
+
+  function next() {
+    if (state !== "answered") return;
+    index++;
+    if (index < QUESTIONS.length) askQuestion();
+    else finish();
+  }
+
+  function finish() {
+    state = "end";
+    show("end");
+    if (STAGE) {
+      $("end-name").textContent = "";
+      $("end-score").textContent = "GG!";
+      $("end-count").textContent = "Show your phone — who's the Trillion-Dollar Brain?";
+      $("end-rank").textContent = "";
+      $("again").hidden = true;
+      return;
+    }
+    $("end-name").textContent = nickname || "";
+    $("end-name").hidden = !nickname;
+    $("end-score").textContent = score.toLocaleString("en-US");
+    $("end-count").textContent = correctCount + "/" + QUESTIONS.length + " correct";
+    $("end-rank").textContent = RANKS.find((r) => correctCount >= r.min).title;
+    $("again").focus({ preventScroll: true });
+    if (correctCount >= 7) startConfetti();
+  }
+
+  function updateHud() {
+    $("score").textContent = STAGE ? "" : score.toLocaleString("en-US") + " pts";
+    $("streak").textContent = !STAGE && streak > 1 ? "🔥 x" + streak : "";
+  }
+
+  function flash(cls) {
+    if (reducedMotion) return;
+    const el = $("play");
+    el.classList.remove("flash-good", "flash-bad");
+    void el.offsetWidth; // restart animation
+    el.classList.add(cls);
+  }
+
+  // ---------- confetti ----------
+  let confettiRaf = 0;
+  function startConfetti() {
+    if (reducedMotion) return;
+    const cv = $("confetti");
+    const ctx = cv.getContext("2d");
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.hidden = false;
+    const resize = () => { cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; };
+    resize();
+    const colors = ["#76ff03", "#ff2d55", "#ffd60a", "#18e0ff", "#ffffff"];
+    const parts = Array.from({ length: 180 }, () => ({
+      x: Math.random() * cv.width, y: -Math.random() * cv.height,
+      vx: (Math.random() - 0.5) * 3 * dpr, vy: (2 + Math.random() * 4) * dpr,
+      s: (6 + Math.random() * 8) * dpr, r: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.3,
+      c: colors[(Math.random() * colors.length) | 0]
+    }));
+    const t0 = performance.now();
+    (function frame(now) {
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      const recycle = now - t0 < 4000;
+      let alive = 0;
+      parts.forEach((p) => {
+        p.x += p.vx; p.y += p.vy; p.r += p.vr;
+        if (p.y > cv.height && recycle) { p.y = -20; p.x = Math.random() * cv.width; }
+        if (p.y <= cv.height) alive++;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+        ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+        ctx.restore();
+      });
+      if (alive) confettiRaf = requestAnimationFrame(frame);
+      else stopConfetti();
+    })(t0);
+  }
+  function stopConfetti() {
+    if (confettiRaf) cancelAnimationFrame(confettiRaf);
+    confettiRaf = 0;
+    $("confetti").hidden = true;
+  }
+
+  // ---------- input ----------
+  const KEY_TO_SLOT = { "1": 0, "2": 1, "3": 2, "4": 3, a: 0, b: 1, c: 2, d: 3 };
+
+  document.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.tagName === "INPUT") return; // typing a nickname
+    const k = e.key.toLowerCase();
+    const advance = k === " " || k === "arrowright" || k === "enter" || k === "pagedown";
+
+    if (STAGE) {
+      if (!advance) return;
+      e.preventDefault();
+      if (state === "start" || state === "end") startGame();
+      else if (state === "ask") reveal();
+      else if (state === "answered") next();
+      return;
+    }
+
+    if (state === "ask" && k in KEY_TO_SLOT) {
+      e.preventDefault();
+      answer(KEY_TO_SLOT[k]);
+    } else if (state === "answered" && advance) {
+      e.preventDefault();
+      next();
+    }
+  });
+
+  $("player-start").addEventListener("submit", (e) => {
+    e.preventDefault();
+    nickname = $("nickname").value.trim().slice(0, 20);
+    startGame();
+  });
+  $("again").addEventListener("click", () => { show("start"); state = "start"; stopConfetti(); });
+
+  // ---------- init ----------
+  if (STAGE) {
+    document.body.classList.add("stage");
+    $("player-start").hidden = true;
+    $("stage-start").hidden = false;
+    const url = new URL(location.href);
+    url.searchParams.delete("stage");
+    url.hash = "";
+    $("player-url").textContent = url.href;
+  }
+})();
+</script>
+</body>
+</html>

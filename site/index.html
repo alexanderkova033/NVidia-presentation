@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NVIDIA: The Wildest Month in Tech</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+  body { overflow: hidden; }
+  .deck { position: fixed; inset: 0; }
+  .slide {
+    position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center;
+    padding: 5vh 6vw; text-align: center; opacity: 0; visibility: hidden; transition: opacity .35s, transform .35s; transform: scale(1.03);
+  }
+  .slide.active { opacity: 1; visibility: visible; transform: none; }
+  .art { position: absolute; inset: 0; z-index: 0; }
+  .art.dim { opacity: .35; }
+  .slide > *:not(.art) { position: relative; z-index: 1; }
+  h1, h2 { margin: 0; font-weight: 400; }
+  .mega { font-size: clamp(60px, 15vw, 260px); }
+  .huge { font-size: clamp(48px, 10vw, 180px); }
+  .big { font-size: clamp(34px, 6vw, 100px); }
+  .mid { font-size: clamp(22px, 3.2vw, 54px); }
+  .sub { font-size: clamp(16px, 2vw, 32px); color: #d6d9dd; max-width: 1100px; line-height: 1.35; margin: .6em auto 0; }
+  .small { font-size: clamp(12px, 1.2vw, 18px); color: var(--dim); }
+  .kicker { margin-bottom: 1.2vh; }
+  .row { display: flex; gap: 3vw; justify-content: center; align-items: stretch; flex-wrap: wrap; }
+  .card { background: var(--bg2); border-top: 6px solid var(--green); padding: 2.2vh 2vw; flex: 1 1 0; min-width: 220px; max-width: 520px; text-align: left; }
+  .card.red { border-color: var(--red); } .card.gold { border-color: var(--gold); } .card.cyan { border-color: var(--cyan); }
+  .card .display { font-size: clamp(26px, 3.4vw, 58px); }
+  .card p { font-size: clamp(14px, 1.5vw, 24px); margin: .4em 0 0; color: #d6d9dd; line-height: 1.35; }
+  .alleged { display: inline-block; font-family: var(--display); background: var(--gold); color: #000; padding: 0 .35em; font-size: .8em; vertical-align: middle; }
+
+  /* timeline */
+  .timeline { width: min(1300px, 92vw); text-align: left; }
+  .ev { display: grid; grid-template-columns: clamp(90px, 12vw, 200px) 1fr; gap: 2vw; align-items: baseline; padding: 1.1vh 0; border-bottom: 1px solid #22262c;
+        opacity: 0; transform: translateX(-40px); transition: opacity .4s, transform .4s; }
+  .slide.active .ev { opacity: 1; transform: none; }
+  .ev .d { font-family: var(--display); font-size: clamp(22px, 3vw, 52px); color: var(--red); }
+  .ev .t { font-size: clamp(16px, 2vw, 34px); line-height: 1.25; }
+  .ev .t b { font-family: var(--display); font-weight: 400; letter-spacing: .02em; }
+
+  /* glitch */
+  .glitch { position: relative; color: var(--red); }
+  .glitch::before, .glitch::after { content: attr(data-text); position: absolute; inset: 0; }
+  .glitch::before { color: var(--cyan); animation: g1 1.6s infinite steps(2); clip-path: inset(0 0 55% 0); }
+  .glitch::after { color: #fff; animation: g2 1.3s infinite steps(2); clip-path: inset(60% 0 0 0); }
+  @keyframes g1 { 0%{transform:translate(0)} 25%{transform:translate(-6px,2px)} 50%{transform:translate(5px,-2px)} 75%{transform:translate(-2px,0)} }
+  @keyframes g2 { 0%{transform:translate(0)} 30%{transform:translate(6px,-1px)} 60%{transform:translate(-5px,2px)} }
+  .pulse { animation: pulse 1.4s infinite; }
+  @keyframes pulse { 50% { opacity: .45; } }
+
+  /* shovel → chip */
+  .chip { width: clamp(120px, 16vw, 260px); aspect-ratio: 1; background: #15191e; border: 4px solid var(--green); position: relative;
+          display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; padding: 14px; box-shadow: 0 0 60px rgba(118,255,3,.4); }
+  .chip i { background: var(--green); opacity: .25; animation: blink 1.2s infinite; }
+  @keyframes blink { 50% { opacity: .95; } }
+  .chip::before, .chip::after { content: ""; position: absolute; left: -18px; right: -18px; top: 15%; bottom: 15%;
+          background: repeating-linear-gradient(180deg, #9aa0a6 0 6px, transparent 6px 16px); z-index: -1; }
+  .chip::after { transform: rotate(90deg); }
+  .arrow { font-family: var(--display); font-size: clamp(50px, 8vw, 140px); color: var(--gold); }
+
+  /* deals web */
+  .web { width: min(1200px, 92vw); height: 62vh; }
+  .web text { font-family: var(--display); fill: #fff; }
+
+  /* watts bars */
+  .bars { width: min(1200px, 90vw); text-align: left; }
+  .barrow { margin: 2.2vh 0; }
+  .barrow .lbl { font-family: var(--display); font-size: clamp(20px, 2.6vw, 44px); }
+  .bar { height: clamp(26px, 5vh, 60px); background: #1a1d22; position: relative; overflow: hidden; }
+  .bar span { position: absolute; inset: 0 auto 0 0; width: 0; transition: width 2.4s cubic-bezier(.2,.8,.2,1); }
+  .slide.active .bar span { width: var(--w); }
+
+  /* chrome */
+  .progress { position: fixed; left: 0; bottom: 0; height: 5px; background: var(--green); z-index: 40; transition: width .3s; box-shadow: 0 0 12px var(--green); }
+  .counter { position: fixed; right: 16px; bottom: 12px; font-family: var(--display); color: #4a5058; z-index: 40; font-size: 16px; }
+  .timer { position: fixed; right: 16px; top: 12px; font-family: var(--display); font-size: 28px; z-index: 40; display: none; }
+  .timer.on { display: block; }
+  .notes { position: fixed; left: 0; right: 0; bottom: 0; max-height: 34vh; overflow: auto; background: rgba(10,12,15,.96); border-top: 3px solid var(--gold);
+           padding: 14px 22px 22px; font-size: 18px; line-height: 1.45; z-index: 45; display: none; text-align: left; }
+  .notes.on { display: block; }
+  .notes b { color: var(--gold); font-family: var(--display); font-weight: 400; letter-spacing: .03em; }
+  .help { position: fixed; left: 16px; bottom: 12px; color: #3d434a; font-size: 13px; z-index: 40; }
+  .quizurl { font-family: var(--display); color: var(--green); font-size: clamp(22px, 3.4vw, 60px); word-break: break-all; text-shadow: 0 0 24px rgba(118,255,3,.5); }
+</style>
+</head>
+<body class="scanlines">
+<div class="deck" id="deck">
+
+  <!-- 1 HOOK -->
+  <section class="slide" data-art="stockStory" data-artdim
+    data-notes="Hands up: who has heard of NVIDIA? Keep your hand up if you know what they actually make. In the last month the world's most valuable chip company lost its CEO, got him back 11 days later, and is now in front of Congress. Today: how they got so big, what just happened, a live brain experiment, and a quiz at the end — with a winner.">
+    <span class="tag kicker">Class presentation · December 2026</span>
+    <h1 class="display mega">NVIDIA</h1>
+    <div class="display big"><span class="gold glow-gold">$5 TRILLION</span> → <span class="red glow-red">?!</span> → <span class="green glow-green">BACK</span></div>
+    <p class="sub">The wildest month in tech history.</p>
+  </section>
+
+  <!-- 2 SHOVELS -->
+  <section class="slide" data-notes="Gold-rush metaphor: in the 1849 gold rush the people who got reliably rich sold shovels and jeans. In the AI gold rush, companies like OpenAI, Meta, Microsoft and Anthropic race to build AI — and most of that race runs on NVIDIA chips called GPUs.">
+    <span class="tag green kicker">What is NVIDIA?</span>
+    <div class="row" style="align-items:center; gap:4vw">
+      <div class="display" style="font-size:clamp(90px,14vw,240px)">⛏️</div>
+      <div class="arrow">➜</div>
+      <div class="chip" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      </div>
+    </div>
+    <h2 class="display huge" style="margin-top:4vh">They sell the <span class="green glow-green">shovels</span></h2>
+    <p class="sub">AI is a gold rush. NVIDIA makes the <b>GPUs</b> — the chips almost everyone is digging with.</p>
+  </section>
+
+  <!-- 3 CPU vs GPU -->
+  <section class="slide" data-art="cpuGpu"
+    data-notes="A CPU is like one genius solving problems one by one. A GPU is like 10,000 kids each doing one easy multiplication at the same time. AI is basically trillions of easy multiplications — so the 10,000 kids win by a mile. GPUs were invented for video games (every pixel at once) — that's why a gaming company ended up powering AI.">
+    <h2 class="display big" style="position:absolute;top:4vh;left:0;right:0;z-index:2">1 genius <span class="dim">vs</span> <span class="green glow-green">10,000 kids</span></h2>
+    <div class="fallback" data-fallback>
+      <div class="row">
+        <div class="card cyan"><div class="display">CPU</div><p>A few super-smart cores. One task after another.</p></div>
+        <div class="card"><div class="display green">GPU</div><p>Thousands of simple cores. All doing math <b>at the same time</b> — exactly what AI needs.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 FIVE TRILLION -->
+  <section class="slide" data-notes="October 29, 2025: NVIDIA became the first company in history worth five trillion dollars. That's more than the whole yearly economy of Germany, Japan or India. Three years earlier it was worth about 300 billion.">
+    <span class="tag green kicker">October 29, 2025</span>
+    <div class="display gold glow-gold" style="font-size:clamp(44px,10.5vw,200px)">$<span data-count="5000000000000" data-sep>0</span></div>
+    <h2 class="display big">First company <span class="green">EVER</span></h2>
+    <p class="sub">Worth more than the entire yearly economy of <b>Germany</b>, <b>Japan</b> or <b>India</b>.</p>
+  </section>
+
+  <!-- 5 MONEY MACHINE -->
+  <section class="slide" data-notes="Their latest quarter — three months, August to October 2026 — brought in 115.8 billion dollars. That's more than double a year earlier. About 93% of it comes from data centers: the giant AI computer warehouses. And they forecast 130 billion for the next quarter.">
+    <span class="tag green kicker">Revenue in ONE quarter · Aug–Oct 2026</span>
+    <div class="display gold glow-gold mega">$<span data-count="115.8" data-dec="1">0</span>B</div>
+    <div class="row" style="margin-top:3vh">
+      <div class="card"><div class="display green">+103%</div><p>vs. one year ago</p></div>
+      <div class="card gold"><div class="display gold">$1B+ / day</div><p>money coming in, every single day</p></div>
+      <div class="card cyan"><div class="display" style="color:var(--cyan)">$130B</div><p>forecast for next quarter</p></div>
+    </div>
+  </section>
+
+  <!-- 6 VERA RUBIN -->
+  <section class="slide" data-notes="Vera Rubin is NVIDIA's newest AI supercomputer platform, the successor to Blackwell. It's named after the astronomer Vera Rubin, whose measurements gave key evidence for dark matter. The NVL72 version puts 72 GPUs in one rack that works like one giant chip. It started shipping this fall; Microsoft and Google are reported to be running it already.">
+    <span class="tag green kicker">The new chip</span>
+    <h2 class="display mega green glow-green">VERA RUBIN</h2>
+    <div class="row" style="margin-top:3vh">
+      <div class="card"><div class="display"><span data-count="72">0</span> GPUs</div><p>in one rack, acting like one giant brain</p></div>
+      <div class="card gold"><div class="display gold">🔭 Named after</div><p>the astronomer who found evidence of <b>dark matter</b></p></div>
+      <div class="card red"><div class="display red">Shipping now</div><p>successor to “Blackwell”, started shipping fall 2026</p></div>
+    </div>
+  </section>
+
+  <!-- 7 DEALS -->
+  <section class="slide" data-notes="NVIDIA has been investing its giant profits into other companies — including its own customers. A 100 billion dollar plan with OpenAI (announced Sept 2025, later reported stalled and being rethought), 5 billion into rival Intel, and a 20 billion dollar deal for the AI-chip startup Groq. Critics call this 'circular money': NVIDIA gives customers money, customers use it to buy NVIDIA chips. Ask: is that smart or risky?">
+    <span class="tag green kicker">Follow the money</span>
+    <h2 class="display big">NVIDIA is funding its <span class="gold">own customers</span></h2>
+    <svg class="web" viewBox="0 0 1200 560" aria-label="Deals diagram">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ffd60a"/></marker></defs>
+      <g stroke="#ffd60a" stroke-width="5" fill="none" marker-end="url(#ah)">
+        <path d="M520,250 Q330,120 210,120"/><path d="M680,250 Q870,120 990,120"/><path d="M600,340 L600,450"/>
+      </g>
+      <path d="M210,170 Q380,300 515,300" stroke="#76ff03" stroke-width="3" stroke-dasharray="10 8" fill="none" marker-end="url(#ah)"/>
+      <circle cx="600" cy="290" r="95" fill="#0f1a05" stroke="#76ff03" stroke-width="6"/>
+      <text x="600" y="305" text-anchor="middle" font-size="54" fill="#76ff03">NVIDIA</text>
+      <g font-size="44"><text x="190" y="100" text-anchor="middle">OPENAI</text><text x="1000" y="100" text-anchor="middle">INTEL</text><text x="600" y="510" text-anchor="middle">GROQ</text></g>
+      <g font-size="34" style="fill:#ffd60a"><text x="190" y="62" text-anchor="middle">$100B plan</text><text x="1000" y="62" text-anchor="middle">$5B</text><text x="600" y="552" text-anchor="middle">$20B deal</text></g>
+      <text x="120" y="330" font-size="28" style="fill:#76ff03">…which buys NVIDIA chips?</text>
+    </svg>
+    <p class="small">OpenAI plan announced Sept 2025 (later reported stalled) · Intel Sept 2025 · Groq Dec 2025</p>
+  </section>
+
+  <!-- 8 CHINA -->
+  <section class="slide" data-notes="The US treats top AI chips almost like weapons technology, so it limits what NVIDIA can sell to China. In December 2025 the US allowed sales of the H200 chip to China with the government taking a cut — but China pushed back on buying them. Result: NVIDIA's forecast for next quarter assumes ZERO data-center revenue from China. Keep this in mind — China comes back in the scandal.">
+    <span class="tag kicker">Tug of war</span>
+    <h2 class="display mega">CHIPS <span class="red glow-red">=</span> WEAPONS</h2>
+    <div class="row" style="margin-top:3vh">
+      <div class="card cyan"><div class="display" style="color:var(--cyan)">🇺🇸 USA</div><p>Limits AI-chip exports to China. Dec 2025: allows H200 sales — with the government taking a cut.</p></div>
+      <div class="card red"><div class="display red">🇨🇳 China</div><p>Pushes its companies away from NVIDIA chips.</p></div>
+      <div class="card gold"><div class="display gold">$0</div><p>China data-center sales NVIDIA expects next quarter.</p></div>
+    </div>
+  </section>
+
+  <!-- 9 TRANSITION -->
+  <section class="slide" data-notes="Pause here. Let it go quiet for two seconds. Then: 'And then came November.'">
+    <h2 class="display mega glitch" data-text="THEN…">THEN…</h2>
+    <div class="display huge red glow-red pulse">NOVEMBER 2026</div>
+  </section>
+
+  <!-- 10 SCANDAL TIMELINE -->
+  <section class="slide" data-notes="Stick to the facts. Jensen Huang co-founded NVIDIA in 1993 and ran it for 33 years. On Nov 8 he publicly apologized for being unfaithful to his wife. The New York Times reported US officials believe one of the people involved is a Chinese intelligence asset — that is an ALLEGATION, not proven. On Nov 12 he resigned and CFO Colette Kress became interim CEO. On Nov 17 the board said it did not intend to bring him back. Six days later it reversed, saying it acted after input from senior levels of the US government. An independent board investigation is still ongoing. We don't speculate about anyone's private life.">
+    <span class="tag kicker">The crisis · 15 days</span>
+    <div class="timeline">
+      <div class="ev" style="transition-delay:.1s"><div class="d">Nov 8</div><div class="t">CEO <b>Jensen Huang</b> publicly apologizes for being unfaithful to his wife.</div></div>
+      <div class="ev" style="transition-delay:.5s"><div class="d">Reports</div><div class="t">NYT: US officials believe one person involved is a <b class="red">Chinese intelligence asset</b>. <span class="alleged">ALLEGED</span></div></div>
+      <div class="ev" style="transition-delay:.9s"><div class="d">Nov 12</div><div class="t"><b class="red" style="font-size:1.3em">HUANG RESIGNS.</b> CFO Colette Kress becomes interim CEO. Stock hits a 52-week low.</div></div>
+      <div class="ev" style="transition-delay:1.3s"><div class="d">Nov 17</div><div class="t">Board: we do <b>NOT</b> intend to bring him back.</div></div>
+      <div class="ev" style="transition-delay:1.7s"><div class="d" style="color:var(--green)">Nov 23</div><div class="t"><b class="green" style="font-size:1.3em">REINSTATED.</b> Board reverses “after input from senior levels of the United States government.”</div></div>
+    </div>
+  </section>
+
+  <!-- 11 DEBATE -->
+  <section class="slide" data-notes="Quick vote, hands up. A: Yes — NVIDIA is so important to national security that the government should have a say. B: No — a private company's board should decide alone. Take 1-2 opinions from each side (about 2 minutes). Point: when one company is this important, business and politics mix.">
+    <span class="tag gold kicker" style="background:var(--gold);color:#000">Vote · hands up</span>
+    <h2 class="display big">Should a <span class="red">government</span> help pick a company's <span class="green">CEO</span>?</h2>
+    <div class="row" style="margin-top:5vh">
+      <div class="card" style="border-color:var(--green)"><div class="display green">A · YES</div><p>NVIDIA is too important to national security to leave alone.</p></div>
+      <div class="card red"><div class="display red">B · NO</div><p>A private company's board should decide on its own.</p></div>
+    </div>
+  </section>
+
+  <!-- 12 CONGRESS -->
+  <section class="slide" data-notes="This is happening right now. Dec 1 and 2: closed-door interviews with House committees — Huang first, then NVIDIA's top lawyer. Dec 3: Huang is scheduled to testify publicly before the Senate Banking Committee. Same week, NVIDIA is holding its big GTC conference in Washington DC. And on Nov 30 NVIDIA announced stricter export-control checks, including tracking where its chips are deployed abroad.">
+    <span class="tag kicker">This week</span>
+    <h2 class="display huge">CONGRESS <span class="red glow-red">IS CALLING</span></h2>
+    <div class="row" style="margin-top:3vh">
+      <div class="card red"><div class="display red">Dec 1–2</div><p>Closed-door House committee interviews: Huang, then NVIDIA's top lawyer.</p></div>
+      <div class="card red"><div class="display red">Dec 3</div><p>Huang scheduled to testify <b>publicly</b> to the Senate Banking Committee.</p></div>
+      <div class="card"><div class="display green">Nov 30</div><p>NVIDIA tightens export checks: tracking where its chips end up abroad.</p></div>
+    </div>
+  </section>
+
+  <!-- 13 FLY BRAIN -->
+  <section class="slide" data-art="flyBrain" data-artdim
+    data-notes="Change of pace. NVIDIA's whole business is building artificial 'brains'. So let's look at a real one. In 2024 scientists finished mapping every single neuron in a fruit-fly brain, and a computer model of that wiring predicted real fly behavior. In March 2026 a startup even put a fly-brain model inside a virtual fly body. Now WE run experiments: you predict, we test. Click ENTER THE LAB.">
+    <span class="tag green kicker">Live experiment</span>
+    <h2 class="display huge">Let's build a <span class="green glow-green">brain</span></h2>
+    <div class="row" style="margin-top:3vh">
+      <div class="card"><div class="display green"><span data-count="139255" data-sep>0</span></div><p>neurons in a fruit-fly brain — every one mapped (FlyWire, 2024)</p></div>
+      <div class="card gold"><div class="display gold">~50 million</div><p>connections between them</p></div>
+    </div>
+    <p style="margin-top:4vh"><a class="btn" href="fly.html">🧪 Enter the lab ▶</a></p>
+  </section>
+
+  <!-- 14 BRAIN vs GPU -->
+  <section class="slide" data-notes="Your brain runs on about 20 watts — a dim light bulb. One rack of AI servers draws over 100,000 watts. The bar for the brain is so small you can barely see it. A fly makes life-or-death decisions with 140,000 neurons and almost no energy. That's why AI companies — NVIDIA included — study biology: the next big win in AI might be efficiency, not size.">
+    <span class="tag green kicker">Brain vs. machine</span>
+    <h2 class="display big"><span class="green">20 W</span> vs <span class="red">100,000+ W</span></h2>
+    <div class="bars">
+      <div class="barrow"><div class="lbl green">🧠 Your brain · ~20 watts</div><div class="bar"><span style="--w:0.6%;background:var(--green)"></span></div></div>
+      <div class="barrow"><div class="lbl red">🖥️ One AI server rack · 100,000+ watts</div><div class="bar"><span style="--w:100%;background:var(--red)"></span></div></div>
+    </div>
+    <p class="sub">Biology is still <b class="green">thousands of times</b> more energy-efficient.</p>
+  </section>
+
+  <!-- 15 WHAT'S NEXT -->
+  <section class="slide" data-notes="Three open questions to leave you with. One: can AI demand keep doubling, or is it a bubble? Two: will China open up or close off for good? Three: will the hearings this week end the crisis or make it bigger? Nobody knows yet — you'll see the answers in the news over the next months.">
+    <span class="tag green kicker">What's next?</span>
+    <div class="row">
+      <div class="card gold"><div class="display gold">1 · Bubble?</div><p>Can AI spending keep doubling every year?</p></div>
+      <div class="card cyan"><div class="display" style="color:var(--cyan)">2 · China?</div><p>Will the biggest chip market open up or close for good?</p></div>
+      <div class="card red"><div class="display red">3 · Trust?</div><p>Will this week's hearings end the crisis — or make it bigger?</p></div>
+    </div>
+  </section>
+
+  <!-- 16 STOCK REALITY -->
+  <section class="slide" data-art="stockStory"
+    data-notes="Reality check on the stock: peak around 243 dollars in October 2026, about 151 dollars on Nov 30 — down roughly 38% from the top. Even after the fall, NVIDIA is still worth around 3.6 trillion dollars, one of the most valuable companies on Earth.">
+    <div class="fallback" data-fallback>
+      <span class="tag kicker">Stock reality check</span>
+      <div class="row">
+        <div class="card"><div class="display green">~$243</div><p>peak share price, Oct 2026</p></div>
+        <div class="card red"><div class="display red">~$151</div><p>Nov 30, 2026 · about −38%</p></div>
+        <div class="card gold"><div class="display gold">~$3.6T</div><p>still one of the most valuable companies on Earth</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 17 QUIZ -->
+  <section class="slide" data-notes="Phones out! Open the link. Optional nickname. 10 questions, 20 seconds each, faster answers get more points. Show me your screen at the end — highest score wins. (Presenter: open quiz.html?stage on the projector and press Space to step through.)">
+    <h2 class="display mega green glow-green">PHONES OUT</h2>
+    <div class="display mid">10 questions · speed = points · 🏆 for the winner</div>
+    <p style="margin:3vh 0 1vh" class="small">Open on your phone:</p>
+    <div class="quizurl" id="quizUrl">quiz.html</div>
+    <p style="margin-top:4vh" class="row"><a class="btn" href="quiz.html?stage">▶ Start quiz on screen</a><a class="btn ghost" href="quiz.html">Play solo</a></p>
+  </section>
+
+  <!-- 18 THANKS -->
+  <section class="slide" data-notes="Thank you! Questions?">
+    <h2 class="display mega">Thank <span class="green glow-green">you</span></h2>
+    <p class="mid display">Questions?</p>
+    <div class="small" style="max-width:1100px;margin-top:4vh;line-height:1.6">
+      Sources: NVIDIA Q3 FY2027 results (Nov 17, 2026) · NVIDIA CEO transition (Nov 12, 2026) and reinstatement (Nov 23, 2026) releases ·
+      CNBC live coverage (Nov 12, 2026) · Fox News/Yahoo timeline (Nov 30, 2026) · Motley Fool (Nov 29–30, 2026) ·
+      Dorkenwald et al. &amp; Schlegel et al., FlyWire, <i>Nature</i> (2024) · Shiu et al., <i>Nature</i> (2024) · von Reyn et al., <i>Nature Neuroscience</i> (2014) ·
+      The Register &amp; The Decoder on Eon Systems (Mar 2026). Allegations are reported claims, not proven facts. Not affiliated with NVIDIA.
+    </div>
+  </section>
+
+</div>
+
+<div class="progress" id="progress"></div>
+<div class="counter" id="counter"></div>
+<div class="timer" id="timer">00:00</div>
+<div class="notes" id="notes"></div>
+<div class="help">← → navigate · N notes · T timer · F fullscreen</div>
+
+<!-- Signature animations (optional: deck falls back gracefully if a file is missing) -->
+<script src="art/cpuGpu.js"></script>
+<script src="art/stockStory.js"></script>
+<script src="art/flyBrain.js"></script>
+<script>
+(() => {
+  "use strict";
+  const slides = [...document.querySelectorAll(".slide")];
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const Art = window.Art || {};
+  let cur = 0, active = null;
+
+  // Mount art: if an animation exists, hide the text fallback.
+  slides.forEach((s) => {
+    const name = s.dataset.art;
+    if (!name || typeof Art[name] !== "function") return;
+    const el = document.createElement("div");
+    el.className = "art" + (s.hasAttribute("data-artdim") ? " dim" : "");
+    s.prepend(el);
+    s._art = { el, name, inst: null };
+    const fb = s.querySelector("[data-fallback]");
+    if (fb) fb.style.display = "none";
+  });
+
+  function countUp(s) {
+    s.querySelectorAll("[data-count]").forEach((el) => {
+      const target = +el.dataset.count, dec = +(el.dataset.dec || 0), sep = el.hasAttribute("data-sep");
+      const fmt = (v) => sep ? Math.round(v).toLocaleString("en-US") : v.toFixed(dec);
+      if (reduced) { el.textContent = fmt(target); return; }
+      const t0 = performance.now(), dur = 1800;
+      const tick = (now) => {
+        const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 4);
+        el.textContent = fmt(target * e);
+        if (p < 1 && slides[cur] === s) requestAnimationFrame(tick); else el.textContent = fmt(target);
+      };
+      requestAnimationFrame(tick);
+    });
+  }
+
+  function go(n) {
+    n = Math.max(0, Math.min(slides.length - 1, n));
+    const prev = slides[cur];
+    if (prev && prev._art && prev._art.inst) { try { prev._art.inst.stop(); } catch (e) {} }
+    prev.classList.remove("active");
+    cur = n;
+    const s = slides[cur];
+    s.classList.add("active");
+    if (s._art) {
+      try {
+        if (!s._art.inst) s._art.inst = Art[s._art.name](s._art.el);
+        s._art.inst.start();
+      } catch (e) { console.warn("art failed", e); const fb = s.querySelector("[data-fallback]"); if (fb) fb.style.display = ""; }
+    }
+    countUp(s);
+    document.getElementById("progress").style.width = ((cur + 1) / slides.length * 100) + "%";
+    document.getElementById("counter").textContent = `${cur + 1} / ${slides.length}`;
+    document.getElementById("notes").innerHTML = `<b>NOTES · SLIDE ${cur + 1}</b><br>` + (s.dataset.notes || "");
+    history.replaceState(null, "", "#" + (cur + 1));
+  }
+
+  // Quiz URL shown on the quiz slide
+  const quizUrl = location.href.split("#")[0].replace(/index\.html$/, "").replace(/\/?$/, "/") + "quiz.html";
+  document.getElementById("quizUrl").textContent = quizUrl.replace(/^https?:\/\//, "");
+
+  // Timer
+  let t0 = null, timerOn = false;
+  setInterval(() => {
+    if (!timerOn) return;
+    const sec = Math.floor((Date.now() - t0) / 1000), el = document.getElementById("timer");
+    el.textContent = `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
+    el.style.color = sec > 30 * 60 ? "var(--red)" : sec > 26 * 60 ? "var(--gold)" : "var(--green)";
+  }, 500);
+
+  addEventListener("keydown", (e) => {
+    const k = e.key;
+    if (["ArrowRight", "PageDown", " ", "Enter"].includes(k)) { e.preventDefault(); go(cur + 1); }
+    else if (["ArrowLeft", "PageUp", "Backspace"].includes(k)) { e.preventDefault(); go(cur - 1); }
+    else if (k === "Home") go(0);
+    else if (k === "End") go(slides.length - 1);
+    else if (k === "n" || k === "N") document.getElementById("notes").classList.toggle("on");
+    else if (k === "t" || k === "T") { timerOn = !timerOn; if (timerOn && !t0) t0 = Date.now(); document.getElementById("timer").classList.toggle("on", timerOn); }
+    else if (k === "f" || k === "F") { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); }
+  });
+  document.getElementById("deck").addEventListener("click", (e) => {
+    if (e.target.closest("a, button")) return;
+    if (e.clientX > innerWidth * 0.3) go(cur + 1); else go(cur - 1);
+  });
+  let tx = null;
+  addEventListener("touchstart", (e) => (tx = e.touches[0].clientX), { passive: true });
+  addEventListener("touchend", (e) => { if (tx === null) return; const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 50) go(cur + (dx < 0 ? 1 : -1)); tx = null; });
+
+  slides[0].classList.add("active");
+  const start = parseInt(location.hash.slice(1), 10);
+  go(Number.isFinite(start) ? start - 1 : 0);
+})();
+</script>
+</body>
+</html>

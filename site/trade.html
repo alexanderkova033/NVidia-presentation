@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trade the Crisis</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+  :root { --u: min(1vw, 1.78vh); --t0: var(--red); --t1: var(--cyan); --t2: var(--gold); --t3: var(--green); }
+  html, body { overflow: hidden; }
+  body { background: var(--bg); }
+  [hidden] { display: none !important; }
+  main { position: fixed; inset: 0; display: flex; flex-direction: column; padding: calc(var(--u)*2.2) calc(var(--u)*3); gap: calc(var(--u)*1.4); }
+  .screen { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(var(--u)*1); overflow-y: auto; overflow-x: hidden; }
+  .screen > * { flex-shrink: 0; }
+  .team .pick { font-family: var(--display); font-size: calc(var(--u)*2.2); text-align: center; text-transform: uppercase; }
+  .center { justify-content: safe center; align-items: center; text-align: center; }
+  .btn { font-size: calc(var(--u)*2.4); }
+  .btn:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+  .btn.gold { background: var(--gold); color: #000; }
+  .tag { font-size: calc(var(--u)*1.6); }
+
+  /* top bar */
+  .top { display: flex; align-items: center; gap: calc(var(--u)*1.5); }
+  .top .title { font-size: calc(var(--u)*2.6); color: var(--green); }
+  .top .round { font-size: calc(var(--u)*2.6); margin-left: auto; color: var(--dim); }
+  .top .btn { font-size: calc(var(--u)*1.5); padding: .35em .8em; }
+  .top .btn.go { font-size: calc(var(--u)*2.6); padding: .3em .9em; }
+
+  /* rules */
+  .mega { font-size: calc(var(--u)*10); margin: 0; }
+  .lead { font-size: calc(var(--u)*2.8); margin: 0; max-width: 44ch; line-height: 1.2; }
+  .teams-edit { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(var(--u)*1.4); width: min(100%, calc(var(--u)*110)); }
+  .teams-edit label { display: flex; flex-direction: column; gap: 6px; font-family: var(--display); font-size: calc(var(--u)*2.4); text-transform: uppercase; }
+  .teams-edit input { font: 800 calc(var(--u)*2.4) var(--body); text-transform: uppercase; padding: .4em .5em; background: var(--bg2); color: #fff; border: 3px solid currentColor; width: 100%; text-align: center; }
+  .keys { font-size: calc(var(--u)*1.6); color: var(--dim); margin: 0; }
+  .keys b { color: #fff; }
+
+  /* news */
+  .banner { background: var(--red); display: flex; align-items: center; overflow: hidden; }
+  .banner .flag { font-family: var(--display); font-size: calc(var(--u)*3); padding: .15em .5em; background: #fff; color: var(--red); white-space: nowrap; flex: none; animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .55; } }
+  .ticker { flex: 1; overflow: hidden; white-space: nowrap; }
+  .ticker span { display: inline-block; padding-left: 100%; font-family: var(--display); font-size: calc(var(--u)*2.3); text-transform: uppercase; animation: crawl 22s linear infinite; }
+  @keyframes crawl { to { transform: translateX(-100%); } }
+  .date { font-family: var(--display); font-size: calc(var(--u)*2.4); color: var(--gold); }
+  .headline { font-size: calc(var(--u)*5.3); margin: 0; }
+  .is-revealed .headline { font-size: calc(var(--u)*3.4); }
+  .is-revealed .date { display: none; }
+  .is-revealed .team { padding: calc(var(--u)*.6) calc(var(--u)*1); gap: calc(var(--u)*.3); }
+  .subline { font-size: calc(var(--u)*2.4); margin: 0; color: var(--dim); }
+  .news-in { animation: slam .5s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes slam { from { transform: scale(1.25); opacity: 0; } }
+
+  /* calls */
+  .calls { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(var(--u)*1.2); }
+  .team { background: var(--bg2); border: 4px solid transparent; padding: calc(var(--u)*1); display: flex; flex-direction: column; gap: calc(var(--u)*.7); cursor: pointer; }
+  .team.sel { border-color: var(--tc); box-shadow: 0 0 30px color-mix(in srgb, var(--tc) 45%, transparent); }
+  .team .nm { font-family: var(--display); font-size: calc(var(--u)*2.6); color: var(--tc); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .team .row { display: flex; gap: calc(var(--u)*.5); }
+  .team button { flex: 1; font-family: var(--display); text-transform: uppercase; font-size: calc(var(--u)*2); padding: .3em 0; border: 0; background: #23262d; color: #fff; cursor: pointer; }
+  .team button.on[data-c=BUY] { background: var(--green); color: #000; }
+  .team button.on[data-c=SELL] { background: var(--red); }
+  .team button.on[data-c=HOLD] { background: #fff; color: #000; }
+  .team button.on[data-b] { background: var(--gold); color: #000; }
+  .team .res { font-family: var(--display); font-size: calc(var(--u)*3); min-height: 1em; text-align: center; }
+  .team.locked button { cursor: default; }
+  .team.locked button:not(.on) { opacity: .3; }
+
+  /* reveal */
+  .reveal { display: flex; align-items: center; gap: calc(var(--u)*3); }
+  .arrow { font-size: calc(var(--u)*9); line-height: .8; flex: none; }
+  .arrow.up { color: var(--green); text-shadow: 0 0 40px rgba(118,255,3,.7); animation: rise .7s cubic-bezier(.2,1.6,.4,1); }
+  .arrow.down { color: var(--red); text-shadow: 0 0 40px rgba(255,45,85,.7); animation: fall .7s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes rise { from { transform: translateY(60%); opacity: 0; } }
+  @keyframes fall { from { transform: translateY(-60%); opacity: 0; } }
+  .move { font-size: calc(var(--u)*3.9); margin: 0; }
+  .huge-tag { display: inline-block; background: var(--gold); color: #000; font-family: var(--display); font-size: calc(var(--u)*2.4); padding: .1em .5em; margin-bottom: .3em; animation: blink .6s steps(2) 4; }
+  .src { font-size: calc(var(--u)*1.3); color: var(--dim); margin: 0; }
+
+  /* price strip */
+  .strip { height: calc(var(--u)*6); flex: none; background: linear-gradient(#0c0e12, #0c0e12); border-top: 2px solid #22262d; position: relative; }
+  .strip svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .strip .lbl { position: absolute; left: calc(var(--u)*1); top: calc(var(--u)*.4); font-family: var(--display); font-size: calc(var(--u)*1.5); color: var(--dim); text-transform: uppercase; }
+
+  /* leaderboard */
+  .board { display: flex; flex-direction: column; gap: calc(var(--u)*1.2); flex: 1; justify-content: center; }
+  .bar-row { display: grid; grid-template-columns: calc(var(--u)*5) calc(var(--u)*22) 1fr calc(var(--u)*16); align-items: center; gap: calc(var(--u)*1.2); transition: transform .6s; }
+  .bar-row .rk { font-family: var(--display); font-size: calc(var(--u)*5); color: var(--dim); }
+  .bar-row .nm { font-family: var(--display); font-size: calc(var(--u)*4); color: var(--tc); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-row .track { height: calc(var(--u)*5); background: #16191e; }
+  .bar-row .fill { height: 100%; width: 0; background: var(--tc); transition: width 1.2s cubic-bezier(.2,.9,.3,1); }
+  .bar-row .sc { font-family: var(--display); font-size: calc(var(--u)*3.8); text-align: right; }
+  .bar-row .dl { font-family: var(--display); font-size: calc(var(--u)*2); display: block; text-align: right; }
+  .is-final .bar-row .track { height: calc(var(--u)*3.4); }
+  .is-final .bar-row .rk, .is-final .bar-row .nm, .is-final .bar-row .sc { font-size: calc(var(--u)*3.2); }
+  .is-final .board { gap: calc(var(--u)*.6); }
+  .winner { font-size: calc(var(--u)*6); margin: 0; }
+  .lesson { border: 4px solid var(--gold); padding: calc(var(--u)*1) calc(var(--u)*2); font-size: calc(var(--u)*2.8); line-height: 1.2; max-width: 46ch; margin: 0 auto; }
+  .lesson b { color: var(--gold); font-family: var(--display); text-transform: uppercase; font-weight: 400; }
+
+  .actions { display: flex; gap: calc(var(--u)*1.2); justify-content: center; flex-wrap: wrap; }
+  #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+  @media (prefers-reduced-motion: reduce) { .ticker span { padding-left: 0; } }
+</style>
+</head>
+<body class="scanlines">
+<canvas id="confetti"></canvas>
+<main>
+  <div class="top">
+    <span class="title display">Trade the Crisis</span>
+    <span class="round display" id="roundLbl"></span>
+    <button class="btn red go" id="revealBtn" type="button" hidden>Reveal (R)</button>
+    <button class="btn go" id="nextBtn" type="button" hidden>Scores ▶</button>
+    <button class="btn go" id="boardNext" type="button" hidden>Next headline ▶</button>
+    <button class="btn ghost" id="restartBtn" type="button">Restart</button>
+  </div>
+
+  <!-- RULES -->
+  <section class="screen center" id="sRules">
+    <span class="tag">Classroom game</span>
+    <h1 class="mega display">Trade <span class="red glow-red">the</span> <span class="green glow-green">Crisis</span></h1>
+    <p class="lead">Predict how the stock reacts to each headline. Bet 100–300. Huge moves pay double.</p>
+    <p class="lead dim" style="font-size:calc(var(--u)*2.2)">Every team starts with <span class="gold">$1,000</span>. Right call = win your bet. Wrong call = lose it. HOLD = 0.</p>
+    <div class="teams-edit" id="teamsEdit"></div>
+    <button class="btn big" id="startBtn" type="button" style="font-size:calc(var(--u)*3.4)">Start trading ▶</button>
+    <p class="keys"><b>Space/→</b> next · <b>1–4</b> team · <b>B/S/H</b> buy/sell/hold · <b>↑/↓</b> bet · <b>R</b> reveal</p>
+  </section>
+
+  <!-- ROUND -->
+  <section class="screen" id="sRound" hidden>
+    <div class="banner"><span class="flag">Breaking news</span><div class="ticker"><span id="ticker"></span></div></div>
+    <div id="newsBox">
+      <div class="date" id="date"></div>
+      <h2 class="headline display" id="headline"></h2>
+      <p class="subline" id="subline"></p>
+    </div>
+    <div class="reveal" id="revealBox" hidden>
+      <div class="arrow display" id="arrow"></div>
+      <div>
+        <span class="huge-tag" id="hugeTag" hidden>Huge move · double payout</span>
+        <p class="move display" id="move"></p>
+        <p class="src">Sources: CNBC, CoinDesk, Motley Fool, Nov 2026</p>
+      </div>
+    </div>
+    <div class="calls" id="calls"></div>
+  </section>
+
+  <!-- LEADERBOARD -->
+  <section class="screen" id="sBoard" hidden>
+    <h2 class="display" id="boardTitle" style="font-size:calc(var(--u)*4.4);margin:0">Leaderboard</h2>
+    <div class="board" id="board"></div>
+    <div id="finalBox" hidden style="text-align:center;display:flex;flex-direction:column;gap:calc(var(--u)*1.2)">
+      <p class="winner display" id="winner"></p>
+      <p class="lesson"><b>Real lesson:</b> markets react to news in seconds — and often overreact.</p>
+    </div>
+  </section>
+
+  <div class="strip" id="strip" hidden><span class="lbl">Stock price (stylised)</span><svg id="stripSvg" preserveAspectRatio="none"></svg></div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var ROUNDS = [
+    { date: 'Nov 12, 2026', head: 'CEO Jensen Huang resigns, effective immediately', sub: 'CFO Colette Kress named interim CEO', up: false, huge: true,
+      reveal: 'Down as much as 14% during the day — closed down 4.3%.', step: 4.3, label: null },
+    { date: 'Nov 13–16, 2026', head: 'Congress demands answers; investors file class-action lawsuit', sub: '', up: false, huge: false,
+      reveal: 'Kept falling — down 4% on Nov 16, lowest close since July 2025.', step: 4, label: null },
+    { date: 'Nov 17, 2026', head: 'Record quarter: $115.8 billion revenue, up 103%', sub: 'But the board says it will NOT bring Huang back', up: true, huge: false,
+      reveal: 'Up 3–4% in after-hours trading. Great numbers still matter!', step: 3.5, label: null },
+    { date: 'Nov 18–20, 2026', head: 'No CEO, China spy allegations, DOJ reportedly investigating', sub: 'Allegations, not proven', up: false, huge: false,
+      reveal: 'Slid all the way to $125.53 by Nov 20 — the bottom.', step: 8, label: '$125.53' },
+    { date: 'Nov 23, 2026', head: 'Board reverses: Huang reinstated as CEO', sub: 'After input from senior levels of the US government', up: true, huge: true,
+      reveal: 'UP 31% IN ONE DAY — best day since 2003!', step: 31, label: null },
+    { date: 'Nov 24–27, 2026', head: 'Senators blast the reinstatement; Huang to testify to Congress', sub: '', up: false, huge: false,
+      reveal: 'Gave back most of the gain within two days — about $150 by Nov 27.', step: 22, label: '~$150' }
+  ];
+  var COLORS = ['var(--t0)', 'var(--t1)', 'var(--t2)', 'var(--t3)'];
+  var SYMS = ['▲', '◆', '●', '■'];
+  var BETS = [100, 200, 300];
+  var START = 1000;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var teams, round, phase, sel, prevScores;
+  // phase: 'rules' | 'news' | 'revealed' | 'board' | 'final'
+
+  function money(n) { return (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString('en-US'); }
+
+  function reset() {
+    var names = teams ? teams.map(function (t) { return t.name; }) : ['TEAM A', 'TEAM B', 'TEAM C', 'TEAM D'];
+    teams = names.map(function (n) { return { name: n, score: START, call: null, bet: 100, delta: 0 }; });
+    round = 0; sel = 0; phase = 'rules';
+    stopConfetti();
+    renderRules(); show('sRules');
+  }
+
+  function show(id) {
+    ['sRules', 'sRound', 'sBoard'].forEach(function (s) { $(s).hidden = s !== id; });
+    $('strip').hidden = id === 'sRules';
+    $('revealBtn').hidden = phase !== 'news'; $('nextBtn').hidden = phase !== 'revealed'; $('boardNext').hidden = phase !== 'board';
+    $('roundLbl').textContent = phase === 'rules' ? '' : phase === 'final' ? 'Final' : 'Round ' + (round + 1) + ' / ' + ROUNDS.length;
+  }
+
+  function renderRules() {
+    var box = $('teamsEdit'); box.innerHTML = '';
+    teams.forEach(function (t, i) {
+      var l = document.createElement('label'); l.style.color = COLORS[i];
+      l.textContent = SYMS[i] + ' Team ' + (i + 1);
+      var inp = document.createElement('input'); inp.value = t.name; inp.maxLength = 14; inp.style.color = COLORS[i];
+      inp.addEventListener('input', function () { t.name = inp.value.trim().toUpperCase() || ('TEAM ' + 'ABCD'[i]); });
+      l.appendChild(inp); box.appendChild(l);
+    });
+  }
+
+  function startRound() {
+    phase = 'news';
+    var r = ROUNDS[round];
+    teams.forEach(function (t) { t.call = null; t.bet = 100; t.delta = 0; });
+    sel = 0;
+    $('date').textContent = r.date;
+    $('headline').textContent = r.head;
+    $('subline').textContent = r.sub; $('subline').hidden = !r.sub;
+    $('ticker').textContent = ('BREAKING: ' + r.head + (r.sub ? ' — ' + r.sub : '') + '   ///   ').repeat(3);
+    var nb = $('newsBox'); nb.classList.remove('news-in'); void nb.offsetWidth; nb.classList.add('news-in');
+    $('revealBox').hidden = true; $('sRound').classList.remove('is-revealed');
+    $('revealBtn').hidden = false; $('nextBtn').hidden = true;
+    renderCalls(); drawStrip(round); show('sRound');
+  }
+
+  function renderCalls() {
+    var box = $('calls'); box.innerHTML = '';
+    var locked = phase !== 'news';
+    teams.forEach(function (t, i) {
+      var d = document.createElement('div');
+      d.className = 'team' + (i === sel && !locked ? ' sel' : '') + (locked ? ' locked' : '');
+      d.style.setProperty('--tc', COLORS[i]);
+      var h = '<div class="nm">' + SYMS[i] + ' ' + esc(t.name) + '</div>';
+      if (locked) {
+        h += '<div class="pick">' + (t.call ? '<span class="' + (t.call === 'BUY' ? 'green' : t.call === 'SELL' ? 'red' : '') + '">' + t.call + '</span>' + (t.call !== 'HOLD' ? ' · ' + t.bet : '') : '<span class="dim">no call</span>') + '</div><div class="res">' + resText(t) + '</div>';
+        d.innerHTML = h; box.appendChild(d); return;
+      }
+      h += '<div class="row">';
+      ['BUY', 'SELL', 'HOLD'].forEach(function (c) {
+        h += '<button type="button" data-c="' + c + '" class="' + (t.call === c ? 'on' : '') + '">' + c + '</button>';
+      });
+      h += '</div><div class="row">';
+      BETS.forEach(function (b) {
+        h += '<button type="button" data-b="' + b + '" class="' + (t.bet === b && t.call !== 'HOLD' ? 'on' : '') + '">' + b + '</button>';
+      });
+      h += '</div>';
+      d.innerHTML = h;
+      d.addEventListener('click', function (e) {
+        if (phase !== 'news') return;
+        sel = i;
+        var b = e.target.closest('button');
+        if (b && b.dataset.c) t.call = b.dataset.c;
+        if (b && b.dataset.b) t.bet = +b.dataset.b;
+        renderCalls();
+      });
+      box.appendChild(d);
+    });
+  }
+  function resText(t) {
+    if (!t.call || t.call === 'HOLD') return '<span class="dim">' + '$0' + '</span>';
+    return t.delta > 0 ? '<span class="green">+' + money(t.delta) + '</span>' : '<span class="red">' + money(t.delta) + '</span>';
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function reveal() {
+    if (phase !== 'news') return;
+    phase = 'revealed';
+    var r = ROUNDS[round];
+    prevScores = teams.map(function (t) { return t.score; });
+    teams.forEach(function (t) {
+      if (!t.call || t.call === 'HOLD') { t.delta = 0; return; }
+      var right = (t.call === 'BUY') === r.up;
+      t.delta = right ? t.bet * (r.huge ? 2 : 1) : -t.bet;
+      t.score += t.delta;
+    });
+    var a = $('arrow'); a.className = 'arrow display ' + (r.up ? 'up' : 'down'); a.textContent = r.up ? '▲' : '▼';
+    $('move').textContent = r.reveal; $('move').className = 'move display ' + (r.up ? 'green' : 'red');
+    $('hugeTag').hidden = !r.huge;
+    $('newsBox').hidden = false;
+    $('revealBox').hidden = false; $('sRound').classList.add('is-revealed');
+    $('subline').hidden = true;
+    $('revealBtn').hidden = true; $('nextBtn').hidden = false;
+    $('nextBtn').textContent = 'Scores ▶';
+    renderCalls(); drawStrip(round + 1);
+    $('nextBtn').focus();
+  }
+
+  function showBoard(final) {
+    phase = final ? 'final' : 'board';
+    show('sBoard');
+    $('boardTitle').textContent = final ? 'Final standings' : 'Leaderboard · after round ' + (round + 1);
+    $('boardNext').textContent = final ? 'Play again ↺' : (round + 1 < ROUNDS.length ? 'Next headline ▶' : 'Final results ▶');
+    var order = teams.map(function (t, i) { return i; }).sort(function (a, b) { return teams[b].score - teams[a].score; });
+    var max = Math.max.apply(null, teams.map(function (t) { return t.score; }).concat([START]));
+    var box = $('board'); box.innerHTML = '';
+    var fills = [];
+    order.forEach(function (i, rank) {
+      var t = teams[i];
+      var row = document.createElement('div'); row.className = 'bar-row'; row.style.setProperty('--tc', COLORS[i]);
+      var rk = rank === 0 || t.score === teams[order[0]].score ? 1 : rank + 1;
+      row.innerHTML = '<div class="rk">#' + rk + '</div><div class="nm">' + SYMS[i] + ' ' + esc(t.name) + '</div>' +
+        '<div class="track"><div class="fill"></div></div><div class="sc"><span class="val">' + money(prevScores ? prevScores[i] : t.score) + '</span>' +
+        (final ? '' : '<span class="dl ' + (t.delta > 0 ? 'green' : t.delta < 0 ? 'red' : 'dim') + '">' + (t.delta > 0 ? '+' : '') + (t.delta ? money(t.delta) : '±$0') + '</span>') + '</div>';
+      box.appendChild(row);
+      var f = row.querySelector('.fill');
+      f.style.width = (Math.max(0, prevScores ? prevScores[i] : t.score) / max * 100) + '%';
+      fills.push({ f: f, v: row.querySelector('.val'), from: prevScores ? prevScores[i] : t.score, to: t.score });
+    });
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      fills.forEach(function (x) { x.f.style.width = (Math.max(0, x.to) / max * 100) + '%'; countUp(x.v, x.from, x.to); });
+    }); });
+    $('finalBox').hidden = !final; $('sBoard').classList.toggle('is-final', final);
+    if (final) {
+      var top = teams[order[0]].score;
+      var winners = order.filter(function (i) { return teams[i].score === top; });
+      var w = $('winner');
+      w.innerHTML = (winners.length > 1 ? 'Tie! ' : '') + winners.map(function (i) { return '<span style="color:' + COLORS[i] + '">' + SYMS[i] + ' ' + esc(teams[i].name) + '</span>'; }).join(' &amp; ') + ' win' + (winners.length > 1 ? '' : 's') + '!';
+      startConfetti();
+    }
+    prevScores = null;
+  }
+
+  function countUp(el, from, to) {
+    if (reduce || from === to) { el.textContent = money(to); return; }
+    var t0 = performance.now(), dur = 1100;
+    (function step(now) {
+      var p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+      el.textContent = money(Math.round((from + (to - from) * e) / 10) * 10);
+      if (p < 1) requestAnimationFrame(step); else el.textContent = money(to);
+    })(t0);
+  }
+
+  // ---------- stylised price strip ----------
+  function drawStrip(n) {
+    var svg = $('stripSvg');
+    var W = 1000, H = 100;
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    var levels = [0], v = 0;
+    ROUNDS.forEach(function (r) { v += r.up ? r.step : -r.step; levels.push(v); });
+    var lo = Math.min.apply(null, levels), hi = Math.max.apply(null, levels);
+    var y = function (val) { return 14 + (hi - val) / (hi - lo) * (H - 28); };
+    var seg = W / (ROUNDS.length + 0.6);
+    var x = function (i) { return 30 + i * seg; };
+    var d = 'M' + x(0) + ' ' + y(0), parts = '';
+    for (var i = 0; i < n; i++) {
+      var r = ROUNDS[i], xm = x(i) + seg * 0.55;
+      d += ' H' + xm + ' V' + y(levels[i + 1]);
+      parts += '<line x1="' + xm + '" y1="' + y(levels[i]) + '" x2="' + xm + '" y2="' + y(levels[i + 1]) + '" stroke="' + (r.up ? '#76ff03' : '#ff2d55') + '" stroke-width="9" vector-effect="non-scaling-stroke"/>';
+      if (r.label) parts += '<text x="' + (xm + 8) + '" y="' + (y(levels[i + 1]) - 8) + '" fill="#ffd60a" font-size="16" font-family="Anton, Impact, sans-serif">' + r.label + '</text>';
+    }
+    d += ' H' + (x(n) + (n < ROUNDS.length ? seg * 0.25 : 0));
+    var dot = n === 0 ? y(0) : y(levels[n]);
+    svg.innerHTML = '<path d="' + d + '" fill="none" stroke="#fff" stroke-width="5" vector-effect="non-scaling-stroke" opacity=".9"/>' + parts +
+      '<circle cx="' + (x(n) + (n < ROUNDS.length ? seg * 0.25 : 0)) + '" cy="' + dot + '" r="6" fill="#ffd60a"/>';
+  }
+
+  // ---------- confetti ----------
+  var cfRaf = null;
+  function startConfetti() {
+    if (reduce) return;
+    var c = $('confetti'), ctx = c.getContext('2d');
+    c.width = innerWidth; c.height = innerHeight;
+    var cols = ['#76ff03', '#ff2d55', '#ffd60a', '#18e0ff', '#ffffff'];
+    var ps = [];
+    for (var i = 0; i < 260; i++) ps.push({ x: Math.random() * c.width, y: -Math.random() * c.height, vx: (Math.random() - .5) * 3, vy: 2 + Math.random() * 4, s: 6 + Math.random() * 10, r: Math.random() * 6, vr: (Math.random() - .5) * .3, c: cols[i % cols.length] });
+    var t0 = performance.now();
+    (function frame(now) {
+      ctx.clearRect(0, 0, c.width, c.height);
+      var alive = false;
+      ps.forEach(function (p) {
+        p.x += p.vx; p.y += p.vy; p.r += p.vr;
+        if (p.y > c.height + 20) { if (now - t0 < 5000) { p.y = -20; p.x = Math.random() * c.width; } else return; }
+        alive = true;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); ctx.restore();
+      });
+      cfRaf = alive ? requestAnimationFrame(frame) : null;
+    })(t0);
+  }
+  function stopConfetti() {
+    if (cfRaf) cancelAnimationFrame(cfRaf); cfRaf = null;
+    var c = $('confetti'); c.getContext('2d').clearRect(0, 0, c.width, c.height);
+  }
+
+  // ---------- flow ----------
+  function advance() {
+    if (phase === 'rules') { round = 0; startRound(); }
+    else if (phase === 'news') reveal();
+    else if (phase === 'revealed') showBoard(false);
+    else if (phase === 'board') { if (round + 1 < ROUNDS.length) { round++; startRound(); } else showBoard(true); }
+    else if (phase === 'final') reset();
+  }
+
+  $('startBtn').onclick = advance;
+  $('revealBtn').onclick = reveal;
+  $('nextBtn').onclick = advance;
+  $('boardNext').onclick = advance;
+  $('restartBtn').onclick = function () { if (phase === 'rules' || confirm('Restart the game? Scores will reset.')) reset(); };
+
+  document.addEventListener('keydown', function (e) {
+    if (e.target.tagName === 'INPUT') { if (e.key === 'Enter') advance(); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var k = e.key;
+    if (k === ' ' || k === 'ArrowRight' || k === 'Enter' || k === 'PageDown') { e.preventDefault(); advance(); return; }
+    if (k === 'r' || k === 'R') { reveal(); return; }
+    if (phase !== 'news') return;
+    var t = teams[sel];
+    if (k >= '1' && k <= '4') sel = +k - 1;
+    else if (k === 'b' || k === 'B') t.call = 'BUY';
+    else if (k === 's' || k === 'S') t.call = 'SELL';
+    else if (k === 'h' || k === 'H') t.call = 'HOLD';
+    else if (k === 'ArrowUp') { e.preventDefault(); t.bet = BETS[Math.min(2, BETS.indexOf(t.bet) + 1)]; }
+    else if (k === 'ArrowDown') { e.preventDefault(); t.bet = BETS[Math.max(0, BETS.indexOf(t.bet) - 1)]; }
+    else if (k === 'Tab') { e.preventDefault(); sel = (sel + (e.shiftKey ? 3 : 1)) % 4; }
+    else return;
+    renderCalls();
+  });
+  addEventListener('resize', function () { if (cfRaf) { $('confetti').width = innerWidth; $('confetti').height = innerHeight; } });
+
+  reset();
+})();
+</script>
+</body>
+</html>

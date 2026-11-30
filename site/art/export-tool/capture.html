@@ -1,0 +1,206 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>art export capture</title>
+<style>
+  html, body { margin: 0; background: #07080a; }
+  #stage { width: 1280px; height: 720px; position: relative; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="../cpuGpu.js"></script>
+<script src="../stockStory.js"></script>
+<script src="../flyBrain.js"></script>
+<script>
+/* Renders one animation frame by frame, encodes an animated GIF in the page
+ * (global palette, frame differencing, LZW) and POSTs gif + poster png to export.js. */
+(function () {
+  'use strict';
+  var q = new URLSearchParams(location.search);
+  var NAME = q.get('name'), BASE = 'http://127.0.0.1:' + q.get('port');
+  var W = 1280, H = 720, TRANSPARENT = 255;
+
+  function post(path, body) { return fetch(BASE + path + '?name=' + NAME, { method: 'POST', mode: 'no-cors', body: body }); }
+  window.onerror = function (msg, src, line) { post('/err', String(msg) + ' @' + line); };
+
+  // ---------- palette: histogram on a 5-bit grid, then median cut
+  function Hist() { this.cnt = new Float64Array(32768); this.r = new Float64Array(32768); this.g = new Float64Array(32768); this.b = new Float64Array(32768); }
+  Hist.prototype.add = function (d) {
+    for (var i = 0; i < d.length; i += 8) {
+      var k = ((d[i] >> 3) << 10) | ((d[i + 1] >> 3) << 5) | (d[i + 2] >> 3);
+      this.cnt[k]++; this.r[k] += d[i]; this.g[k] += d[i + 1]; this.b[k] += d[i + 2];
+    }
+  };
+  function buildPalette(hist, K) {
+    var all = [], i;
+    for (i = 0; i < 32768; i++) if (hist.cnt[i]) all.push(i);
+    function ch(bin, axis) { return axis === 0 ? bin >> 10 : axis === 1 ? (bin >> 5) & 31 : bin & 31; }
+    function measure(bins) {
+      var best = { bins: bins, axis: 0, len: 0, n: 0 };
+      for (var a = 0; a < 3; a++) {
+        var lo = 31, hi = 0;
+        for (var j = 0; j < bins.length; j++) { var v = ch(bins[j], a); if (v < lo) lo = v; if (v > hi) hi = v; }
+        if (hi - lo > best.len) { best.len = hi - lo; best.axis = a; }
+      }
+      for (var m = 0; m < bins.length; m++) best.n += hist.cnt[bins[m]];
+      best.score = best.len * Math.log(2 + best.n);
+      return best;
+    }
+    var boxes = [measure(all)];
+    while (boxes.length < K) {
+      var pick = -1;
+      for (i = 0; i < boxes.length; i++) if (boxes[i].len > 0 && (pick < 0 || boxes[i].score > boxes[pick].score)) pick = i;
+      if (pick < 0) break;
+      var box = boxes[pick], axis = box.axis;
+      box.bins.sort(function (x, y) { return ch(x, axis) - ch(y, axis); });
+      var total = 0, acc = 0, cut = 1;
+      for (i = 0; i < box.bins.length; i++) total += Math.sqrt(hist.cnt[box.bins[i]]);
+      for (i = 0; i < box.bins.length - 1; i++) {
+        acc += Math.sqrt(hist.cnt[box.bins[i]]);
+        cut = i + 1;
+        if (acc >= total / 2) break;
+      }
+      boxes.splice(pick, 1, measure(box.bins.slice(0, cut)), measure(box.bins.slice(cut)));
+    }
+    var pal = new Uint8Array(768);
+    for (i = 0; i < boxes.length; i++) {
+      var n = 0, r = 0, g = 0, b = 0, bins = boxes[i].bins;
+      for (var j = 0; j < bins.length; j++) { n += hist.cnt[bins[j]]; r += hist.r[bins[j]]; g += hist.g[bins[j]]; b += hist.b[bins[j]]; }
+      pal[i * 3] = Math.round(r / n); pal[i * 3 + 1] = Math.round(g / n); pal[i * 3 + 2] = Math.round(b / n);
+    }
+    return { pal: pal, count: boxes.length };
+  }
+  function Mapper(p) {
+    var lut = new Int16Array(32768).fill(-1), pal = p.pal, K = p.count;
+    return function (d, out) {
+      for (var i = 0, j = 0; i < d.length; i += 4, j++) {
+        var k = ((d[i] >> 3) << 10) | ((d[i + 1] >> 3) << 5) | (d[i + 2] >> 3), v = lut[k];
+        if (v < 0) {
+          var r = ((k >> 10) << 3) | 4, g = (((k >> 5) & 31) << 3) | 4, b = ((k & 31) << 3) | 4, bd = 1e9;
+          for (var c = 0; c < K; c++) {
+            var dr = pal[c * 3] - r, dg = pal[c * 3 + 1] - g, db = pal[c * 3 + 2] - b, dd = dr * dr + dg * dg + db * db;
+            if (dd < bd) { bd = dd; v = c; }
+          }
+          lut[k] = v;
+        }
+        out[j] = v;
+      }
+    };
+  }
+
+  // ---------- GIF89a writer
+  function Gif(pal, loop) {
+    this.buf = new Uint8Array(1 << 22); this.n = 0;
+    this.tab = new Uint32Array(1 << 20); this.gen = 0;
+    this.str('GIF89a'); this.u16(W); this.u16(H); this.bytes([0xf7, 0, 0]);
+    this.raw(pal);
+    if (loop) { this.bytes([0x21, 0xff, 0x0b]); this.str('NETSCAPE2.0'); this.bytes([3, 1, 0, 0, 0]); }
+  }
+  Gif.prototype.byte = function (b) {
+    if (this.n === this.buf.length) { var nb = new Uint8Array(this.buf.length * 2); nb.set(this.buf); this.buf = nb; }
+    this.buf[this.n++] = b;
+  };
+  Gif.prototype.bytes = function (a) { for (var i = 0; i < a.length; i++) this.byte(a[i]); };
+  Gif.prototype.raw = Gif.prototype.bytes;
+  Gif.prototype.str = function (s) { for (var i = 0; i < s.length; i++) this.byte(s.charCodeAt(i)); };
+  Gif.prototype.u16 = function (v) { this.byte(v & 255); this.byte((v >> 8) & 255); };
+  Gif.prototype.frame = function (idx, delayCs, transparent) {
+    this.bytes([0x21, 0xf9, 4, (1 << 2) | (transparent ? 1 : 0)]); this.u16(delayCs); this.bytes([TRANSPARENT, 0]);
+    this.bytes([0x2c, 0, 0, 0, 0]); this.u16(W); this.u16(H); this.byte(0);
+    this.byte(8);
+    var self = this, tab = this.tab, block = new Uint8Array(255), bn = 0, cur = 0, bits = 0, size = 9, next = 258;
+    function flush() { if (bn) { self.byte(bn); for (var i = 0; i < bn; i++) self.byte(block[i]); bn = 0; } }
+    function emit(code) {
+      cur |= code << bits; bits += size;
+      while (bits >= 8) { block[bn++] = cur & 255; cur >>>= 8; bits -= 8; if (bn === 255) flush(); }
+    }
+    var gen = ++this.gen;
+    emit(256);
+    var prefix = idx[0];
+    for (var i = 1; i < idx.length; i++) {
+      var c = idx[i], key = (prefix << 8) | c, v = tab[key];
+      if ((v >>> 12) === gen) { prefix = v & 4095; continue; }
+      emit(prefix);
+      if (next === 4096) { emit(256); next = 258; size = 9; gen = ++this.gen; }
+      else { if (next >= (1 << size)) size++; tab[key] = (gen * 4096 + next) >>> 0; next++; }
+      prefix = c;
+    }
+    emit(prefix); emit(257);
+    if (bits > 0) { block[bn++] = cur & 255; if (bn === 255) flush(); }
+    flush();
+    this.byte(0);
+  };
+  Gif.prototype.finish = function () { this.byte(0x3b); return this.buf.slice(0, this.n); };
+
+  // ---------- capture
+  var el = document.getElementById('stage');
+  var OPTS = { cpuGpu: { sheen: false }, stockStory: undefined, flyBrain: { sway: false } };
+  var inst = window.Art[NAME](el, OPTS[NAME]);
+  var canvas = el.querySelector('canvas'), ctx = canvas.getContext('2d');
+  if (canvas.width !== W || canvas.height !== H) throw new Error('canvas is ' + canvas.width + 'x' + canvas.height);
+  function grab() { return ctx.getImageData(0, 0, W, H).data; }
+
+  var poster = grab();                       // constructor draws the settled final frame
+  var posterPng = new Promise(function (res) { canvas.toBlob(res, 'image/png'); });
+
+  var hist = new Hist(), map, gif, prev = null, cur = new Uint8Array(W * H), diff = new Uint8Array(W * H), frames = 0;
+  function push(data, delayCs) {
+    map(data, cur);
+    if (!prev) { gif.frame(cur, delayCs, false); prev = new Uint8Array(cur); }
+    else {
+      for (var i = 0; i < cur.length; i++) { diff[i] = cur[i] === prev[i] ? TRANSPARENT : cur[i]; }
+      gif.frame(diff, delayCs, true);
+      prev.set(cur);
+    }
+    frames++;
+  }
+
+  function run() {
+    var i, t;
+    if (NAME === 'cpuGpu') {
+      [0.2, 1.1, 1.3, 1.5, 1.7, 1.8, 2.2, 3, 5, 7, 8.8].forEach(function (s) { inst.renderAt(s); hist.add(grab()); });
+      start(true);
+      for (i = 0; i < 180; i++) { inst.renderAt(i * 0.05); push(grab(), 5); }
+    } else if (NAME === 'stockStory') {
+      hist.add(poster);
+      [1, 2.6, 4.8, 6.35, 6.45, 6.6, 6.8, 7.2, 7.9, 9, 10.2].forEach(function (s) { inst.renderAt(s); hist.add(grab()); });
+      start(false);                          // no loop extension: plays once
+      for (i = 0; i < 206; i++) { inst.renderAt(i * 0.05); push(grab(), 5); }
+      push(poster, 6000);                    // hold the final frame
+      push(poster, 6000);
+    } else {
+      var DT = 0.07, L = 76, X = 14, first = [];
+      for (i = 0; i < 60; i++) { inst.advance(100, 0.05); if (i > 20 && i % 6 === 0) hist.add(grab()); }
+      start(true);
+      t = 100;
+      for (i = 0; i < L + X; i++) {
+        inst.advance(t, DT); t += DT;
+        var d = grab();
+        if (i < X) { first.push(new Uint8ClampedArray(d)); continue; }
+        if (i >= L) {                        // crossfade the tail into the head for a seamless loop
+          var a = (i - L + 1) / (X + 1), f = first[i - L];
+          for (var k = 0; k < d.length; k++) d[k] = d[k] * (1 - a) + f[k] * a;
+        }
+        push(d, 7);
+      }
+    }
+    return gif.finish();
+  }
+  var palObj;
+  function start(loop) { palObj = buildPalette(hist, 255); map = Mapper(palObj); gif = new Gif(palObj.pal, loop); }
+
+  var t0 = performance.now();
+  var bytes = run();
+  posterPng.then(function (png) {
+    return post('/png', png);
+  }).then(function () {
+    return post('/gif', new Blob([bytes]));
+  }).then(function () {
+    return post('/done', frames + ' frames, ' + bytes.length + ' bytes, ' + Math.round(performance.now() - t0) + ' ms');
+  });
+})();
+</script>
+</body>
+</html>
