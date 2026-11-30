@@ -1,39 +1,40 @@
+/* Shared look for all activities — matches the deck's "stage" slides:
+   near-black, one lime accent, heavy newsroom headlines, no glow.
+   Online (phones/iPads) it loads Archivo; offline it falls back to Franklin Gothic Heavy / Arial Black. */
+@import url("https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Archivo+Narrow:wght@600;700&display=swap");
 :root {
-  --bg: #07080a;
-  --bg2: #111317;
+  --bg: #121212;
+  --bg2: #1c1c1c;
   --ink: #ffffff;
-  --dim: #9aa0a6;
-  --green: #76ff03;
-  --red: #ff2d55;
+  --dim: #8c8c8c;
+  --green: #c6f36b;   /* lime highlighter — the one accent */
+  --red: #ff5a4e;
   --gold: #ffd60a;
-  --cyan: #18e0ff;
-  --display: "Anton", "Bebas Neue", Impact, "Arial Narrow Bold", "Haettenschweiler", sans-serif;
-  --body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --cyan: #6cc6ff;
+  --display: "Archivo", "Franklin Gothic Heavy", "Arial Black", Impact, sans-serif;
+  --label: "Archivo Narrow", "Franklin Gothic Medium Cond", "Arial Narrow", sans-serif;
+  --body: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--body); }
 a { color: var(--green); }
-.display { font-family: var(--display); text-transform: uppercase; letter-spacing: .01em; line-height: .9; }
+.display { font-family: var(--display); font-weight: 900; text-transform: none; letter-spacing: -.01em; line-height: 1; }
 .green { color: var(--green); } .red { color: var(--red); } .gold { color: var(--gold); } .dim { color: var(--dim); }
-.glow-green { text-shadow: 0 0 24px rgba(118,255,3,.55); }
-.glow-red { text-shadow: 0 0 24px rgba(255,45,85,.6); }
-.glow-gold { text-shadow: 0 0 24px rgba(255,214,10,.5); }
+.glow-green, .glow-red, .glow-gold { text-shadow: none; }
 .btn {
-  font-family: var(--display); text-transform: uppercase; font-size: clamp(18px, 2.2vw, 30px);
-  background: var(--green); color: #000; border: 0; padding: .55em 1.1em; cursor: pointer;
-  clip-path: polygon(0 0, 100% 0, 100% 70%, 92% 100%, 0 100%); transition: transform .1s, filter .1s;
+  font-family: var(--label); font-weight: 700; text-transform: uppercase; letter-spacing: .12em; font-size: clamp(15px, 1.6vw, 22px);
+  background: var(--green); color: #121212; border: 0; padding: .8em 1.4em; cursor: pointer; border-radius: 2px;
+  transition: transform .1s, filter .1s;
 }
-.btn:hover { filter: brightness(1.15); transform: translateY(-2px); }
+.btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
 .btn:active { transform: translateY(1px); }
+.btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .btn.red { background: var(--red); color: #fff; }
-.btn.ghost { background: transparent; color: var(--ink); outline: 2px solid var(--dim); }
+.btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px #555; }
 .tag {
-  display: inline-block; font-family: var(--display); text-transform: uppercase; font-size: clamp(14px, 1.4vw, 22px);
-  padding: .2em .6em; background: var(--red); color: #fff; letter-spacing: .05em;
+  display: inline-block; font-family: var(--label); font-weight: 700; text-transform: uppercase; font-size: clamp(12px, 1.1vw, 16px);
+  padding: .3em .7em; background: var(--red); color: #fff; letter-spacing: .16em;
 }
-.tag.green { background: var(--green); color: #000; }
-.scanlines::after {
-  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
-  background: repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px);
-}
+.tag.green { background: var(--green); color: #121212; }
+.scanlines::after { content: none; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

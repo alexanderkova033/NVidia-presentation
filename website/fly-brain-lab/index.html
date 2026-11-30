@@ -24,6 +24,14 @@
   .rt { position: absolute; bottom: 3%; left: 0; right: 0; text-align: center; font-family: var(--display);
         font-size: clamp(18px, 2.4vw, 36px); color: var(--red); z-index: 2; min-height: 1.2em; }
   .paneLabel { position: absolute; top: 10px; left: 14px; z-index: 2; }
+  .legend { position: absolute; left: 12px; bottom: 6px; z-index: 2; margin: 0; padding: 4px 9px; list-style: none;
+    font: 11.5px/1.4 system-ui, sans-serif; color: #b6bcc3; background: rgba(7,8,10,.82); border: 1px solid #232830; }
+  .legend li { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .legend i { flex: none; width: 22px; height: 0; display: inline-block; }
+  .legend .n { width: 10px; height: 10px; margin: 0 6px; border-radius: 50%; background: #76ff03; border: 1.5px solid #fff; }
+  .legend .e { border-top: 2px solid #76ff03; }
+  .legend .h { border-top: 2px dashed #ff2d55; }
+  .legend .s { width: 5px; height: 5px; margin: 0 8.5px; border-radius: 50%; background: #d8ffb0; }
   .hint { position: absolute; bottom: 10px; right: 14px; color: var(--dim); font-size: 13px; z-index: 2; }
   footer { display: flex; flex-wrap: wrap; gap: .8rem 1.4rem; align-items: center; padding: .6rem 1.2rem; border-top: 2px solid #1d2026; }
   .ctl { display: flex; flex-direction: column; gap: 2px; min-width: 130px; }
@@ -75,6 +83,12 @@
     <section class="pane" id="brainPane">
       <span class="tag paneLabel">Its brain · live spikes</span>
       <canvas id="brain"></canvas>
+      <ul class="legend" aria-label="Legend">
+        <li><i class="n"></i>neuron (brighter = firing more)</li>
+        <li><i class="e"></i>green line: excites</li>
+        <li><i class="h"></i>red dashed: inhibits</li>
+        <li><i class="s"></i>dots = spikes travelling</li>
+      </ul>
       <div class="hint">Click a neuron to ✂ cut it</div>
     </section>
   </main>
@@ -176,7 +190,7 @@
   function layoutBrain() {
     const padX = 0.13, cols = [padX, 0.5, 1 - padX];
     NODES.forEach((n) => {
-      pos[n.id] = { x: cols[n.col] * B.w, y: (0.17 + n.y * 0.76) * B.h };
+      pos[n.id] = { x: cols[n.col] * B.w, y: (0.15 + n.y * 0.70) * B.h };
     });
   }
   const particles = [];
@@ -270,6 +284,7 @@
   // ---------- fly drawing ----------
   const fly = { x: 0.5, y: 0.55, heading: -Math.PI / 2, speed: 0, turn: 0, z: 1, phase: 0, away: 0 };
   const dustParts = [];
+  const FLY_SCALE = 0.0038, FEED_REACH = 0.25;   // fly size (x arena size) and head-to-droplet standoff
   function updateFly(dt) {
     const b = sim.behavior;
     fly.phase += dt * (b === "WALK" ? 14 : b === "GROOM" ? 18 : 6);
@@ -285,17 +300,17 @@
       fly.heading += fly.turn * dt * 2;
       // leaving the food when bitter: steer away from centre
       const dx = fly.x - 0.5, dy = fly.y - 0.55, d = Math.hypot(dx, dy);
-      if (food && d < 0.28) fly.heading = lerpAngle(fly.heading, Math.atan2(dy, dx || 0.01), dt * 2);
-      if (!food || d >= 0.28) {
-        if (d > 0.36) fly.heading = lerpAngle(fly.heading, Math.atan2(-dy, -dx), dt * 2);
-        else if (food && d > 0.3) fly.heading += dt * 1.2; // circle around
+      if (food && d < 0.17) fly.heading = lerpAngle(fly.heading, Math.atan2(dy, dx || 0.01), dt * 2);
+      if (!food || d >= 0.17) {
+        if (d > 0.24) fly.heading = lerpAngle(fly.heading, Math.atan2(-dy, -dx), dt * 2);
+        else if (food && d > 0.19) fly.heading += dt * 1.2; // circle around
       }
       const v = 0.09;
       fly.x += Math.cos(fly.heading) * v * dt; fly.y += Math.sin(fly.heading) * v * dt;
     }
     if (b === "FEED" && fly.away < 0.05) {
       // walk to the droplet then stop
-      const tx = 0.5, ty = 0.55 - 0.07, dx = tx - fly.x, dy = ty - fly.y, d = Math.hypot(dx, dy);
+      const tx = 0.5, ty = 0.55 - 0.07 + FEED_REACH, dx = tx - fly.x, dy = ty - fly.y, d = Math.hypot(dx, dy);
       if (d > 0.01) { fly.heading = lerpAngle(fly.heading, Math.atan2(-(dy), -(dx)) + Math.PI, dt * 6); fly.x += dx / d * 0.1 * dt; fly.y += dy / d * 0.1 * dt; }
       else fly.heading = lerpAngle(fly.heading, -Math.PI / 2, dt * 4);
     }
@@ -314,21 +329,24 @@
     g.addColorStop(0, "#1b2027"); g.addColorStop(1, "#0b0d10");
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, S * 0.44, 0, 7); ctx.fill();
     ctx.strokeStyle = "#232830"; ctx.lineWidth = 3; ctx.stroke();
-    // droplet
+    // droplet: labelled, sits just in front of the feeding fly's head
     if (stim.sug > 0 || stim.bit > 0) {
-      const dx = w * 0.5 + 0 , dy = cy - S * 0.07;
+      const dx = w * 0.5, dy = cy - S * 0.07;
+      const both = stim.bit > 0 && stim.sug > 0;
       const col = mix("#ffd60a", "#b14cff", stim.bit / Math.max(0.01, stim.sug + stim.bit));
-      const rr = S * (0.03 + 0.03 * Math.max(stim.sug, stim.bit));
-      ctx.shadowColor = col; ctx.shadowBlur = 25;
-      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(dx, dy, rr, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
-      ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.beginPath(); ctx.arc(dx - rr * .35, dy - rr * .35, rr * .25, 0, 7); ctx.fill();
-      ctx.font = `${Math.max(12, S * 0.028)}px system-ui`; ctx.textAlign = "center"; ctx.fillStyle = "#cfd3d8";
-      ctx.fillText(stim.bit > 0 && stim.sug > 0 ? "sugar + bitter" : stim.bit > 0 ? "bitter" : "sugar", dx, dy + rr + S * 0.04);
+      const rr = S * (0.022 + 0.02 * Math.max(stim.sug, stim.bit));
+      ctx.fillStyle = col; ctx.globalAlpha = 0.18; ctx.beginPath(); ctx.arc(dx, dy, rr * 1.55, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.beginPath(); ctx.arc(dx, dy, rr, 0, 7); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.beginPath(); ctx.ellipse(dx - rr * .35, dy - rr * .38, rr * .26, rr * .16, -0.6, 0, 7); ctx.fill();
+      ctx.font = `600 ${Math.max(12, S * 0.03)}px system-ui, sans-serif`; ctx.textAlign = "center";
+      ctx.fillStyle = both ? "#e2b6ff" : col;
+      ctx.fillText(both ? "SUGAR + BITTER" : stim.bit > 0 ? "BITTER" : "SUGAR", dx, dy - rr * 1.55 - S * 0.018);
     }
     // fly
     const fx = (fly.x - 0.5) * S + w / 2, fy = (fly.y - 0.55) * S + cy;
     const away = fly.away;
-    const scale = S * 0.0021 * (1 + away * 2.2);
+    const scale = S * FLY_SCALE * (1 + away * 1.5);
     ctx.save();
     ctx.globalAlpha = 1 - Math.max(0, away - 0.6) * 2.5;
     const ox = away * S * 0.9 * Math.cos(-1.1), oy = away * S * 0.9 * Math.sin(-1.1);
@@ -339,59 +357,143 @@
     ctx.restore();
     // dust
     ctx.fillStyle = "#c8c1a8";
-    dustParts.forEach((p) => { ctx.globalAlpha = p.life; ctx.beginPath(); ctx.arc(fx + Math.cos(p.a) * p.r * S, fy - S * 0.05 + Math.sin(p.a) * p.r * S * 0.6, 2, 0, 7); ctx.fill(); });
+    dustParts.forEach((p) => { ctx.globalAlpha = p.life; ctx.beginPath(); ctx.arc(fx + Math.cos(fly.heading) * S * 0.13 + Math.cos(p.a) * p.r * S, fy + Math.sin(fly.heading) * S * 0.13 + Math.sin(p.a) * p.r * S * 0.6, 2, 0, 7); ctx.fill(); });
     ctx.globalAlpha = 1;
-    // looming shadow
+    // looming shadow: a darkening disc that grows over the fly
     if (stim.loomT >= 0) {
       const t = Math.min(1, stim.loomT / 0.6);
-      const rad = S * (0.05 + 0.75 * t * t);
-      const sg = ctx.createRadialGradient(fx, fy, rad * 0.2, fx, fy, rad);
-      sg.addColorStop(0, "rgba(0,0,0,.85)"); sg.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = sg; ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = `rgba(255,45,85,${0.12 * t})`; ctx.fillRect(0, 0, w, h);
+      const rad = S * (0.06 + 0.4 * t * t);
+      ctx.fillStyle = `rgba(0,0,0,${0.25 + 0.42 * t})`;
+      ctx.beginPath(); ctx.arc(fx, fy, rad, 0, 7); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,.22)"; ctx.lineWidth = 1; ctx.stroke();
+      ctx.font = `600 ${Math.max(11, S * 0.026)}px system-ui, sans-serif`; ctx.textAlign = "center"; ctx.fillStyle = "#cfd3d8";
+      ctx.fillText("SHADOW", fx, Math.max(S * 0.04, fy - rad - S * 0.014));
+      ctx.fillStyle = `rgba(255,45,85,${0.1 * t})`; ctx.fillRect(0, 0, w, h);
     }
   }
 
+  // Top-down Drosophila in a flat scientific-plate style (no glow). Head at -y, body ~110 units long.
+  // WALK = alternating tripod gait, FEED = proboscis out and pulsing, GROOM = front legs rub the eyes,
+  // ESC = legs tucked and wings blurred (drawArena adds the lift-off scale and fade).
+  const FLY_LEGS = [   // per leg: coxa, femur end, tibia end, tarsus tip (right side)
+    [[9, -22], [24, -34], [33, -50], [36, -61]],
+    [[13, -8], [33, -6], [47, 6], [56, 12]],
+    [[11, 2], [27, 20], [37, 42], [40, 55]],
+  ];
   function drawFly(ctx, b, ph, away) {
-    // coordinates: head at -y. body ~ 100 units long.
-    const legSwing = b === "WALK" ? Math.sin(ph) * 10 : 0;
-    ctx.lineCap = "round";
-    // legs
-    ctx.strokeStyle = "#2b2b2b"; ctx.lineWidth = 4;
-    const legs = [[-14, -6], [0, 4], [14, 10]];
-    legs.forEach(([ly, spread], i) => {
-      [-1, 1].forEach((side) => {
-        const sw = (i % 2 === 0 ? 1 : -1) * side * legSwing;
-        ctx.beginPath(); ctx.moveTo(side * 10, ly);
-        let kx = side * 34, ky = ly - 6 + sw, fx = side * 48, fy = ly + spread + sw;
-        if (b === "GROOM" && i === 0) { const r = Math.sin(ph) * 6; kx = side * 18; ky = -40 + r; fx = side * 6; fy = -52 - r; }
-        ctx.lineTo(kx, ky); ctx.lineTo(fx, fy); ctx.stroke();
+    const flying = b === "ESC" || away > 0.02;
+    const tuck = flying ? Math.max(0.4, Math.min(1, away * 4)) : 0;
+    const swing = b === "WALK" && !flying ? Math.sin(ph) : 0;
+    ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.shadowBlur = 0;
+
+    function leg(side, i) {
+      let p = FLY_LEGS[i].map(([x, y]) => [side * x, y]);
+      if (swing) {                                   // tripod A: left front, right middle, left hind
+        const s = ((side < 0) === (i !== 1) ? 1 : -1) * swing * 8;
+        p[1][1] -= s * 0.35; p[2][1] -= s; p[3][1] -= s * 1.15;
+      }
+      if (b === "GROOM" && i === 0 && !flying) {     // front legs sweep across the eyes
+        const r = Math.sin(ph + (side > 0 ? 0 : 1.6));
+        p[1] = [side * 19, -37]; p[2] = [side * (17 + r), -49]; p[3] = [side * (9 - 3.5 * r), -41 + 2.5 * r];
+      }
+      if (tuck) p = p.map(([x, y], k) => k ? [p[0][0] + (x - p[0][0]) * (1 - 0.55 * tuck), p[0][1] + (y - p[0][1]) * (1 - 0.55 * tuck)] : [x, y]);
+      if (b === "GROOM" && i === 0 && !flying) {       // pale edge so the legs read against the red eyes
+        ctx.strokeStyle = "#d9c08e"; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(p[1][0], p[1][1]); ctx.lineTo(p[2][0], p[2][1]); ctx.lineTo(p[3][0], p[3][1]); ctx.stroke();
+      }
+      ctx.strokeStyle = "#3b2c1b";
+      [2.6, 2.0, 1.3].forEach((lw, k) => {
+        ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(p[k][0], p[k][1]); ctx.lineTo(p[k + 1][0], p[k + 1][1]); ctx.stroke();
       });
-    });
-    // wings
-    const flap = away > 0 ? Math.sin(ph * 12) * 0.6 : 0;
-    ctx.fillStyle = "rgba(190,220,255,.28)"; ctx.strokeStyle = "rgba(210,230,255,.6)"; ctx.lineWidth = 1.5;
-    [-1, 1].forEach((side) => {
-      ctx.save(); ctx.rotate(side * (0.32 + flap + away * 0.9));
-      ctx.beginPath(); ctx.ellipse(side * 14, 34, 13, 40, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
-    });
-    // abdomen
-    ctx.fillStyle = "#8a6a3a"; ctx.beginPath(); ctx.ellipse(0, 26, 15, 26, 0, 0, 7); ctx.fill();
-    ctx.strokeStyle = "#3a2a14"; ctx.lineWidth = 3;
-    for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.ellipse(0, 14 + i * 9, 14 - i, 3, 0, 0, Math.PI); ctx.stroke(); }
-    // thorax
-    ctx.fillStyle = "#9b7b44"; ctx.beginPath(); ctx.ellipse(0, -10, 16, 18, 0, 0, 7); ctx.fill();
-    // head + eyes
-    ctx.fillStyle = "#8d6d3c"; ctx.beginPath(); ctx.ellipse(0, -34, 13, 10, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = "#d4161b"; ctx.shadowColor = "#ff2d55"; ctx.shadowBlur = 8;
-    ctx.beginPath(); ctx.ellipse(-11, -35, 7, 9, -0.3, 0, 7); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(11, -35, 7, 9, 0.3, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
-    // proboscis
-    if (b === "FEED") {
-      const ext = 12 + Math.abs(Math.sin(ph)) * 8;
-      ctx.strokeStyle = "#ffd60a"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, -42); ctx.lineTo(0, -42 - ext); ctx.stroke();
-      ctx.fillStyle = "#ffd60a"; ctx.beginPath(); ctx.arc(0, -42 - ext, 5, 0, 7); ctx.fill();
+      ctx.fillStyle = "#3b2c1b";
+      ctx.beginPath(); ctx.arc(p[1][0], p[1][1], 1.5, 0, 7); ctx.arc(p[2][0], p[2][1], 1.2, 0, 7); ctx.fill();
     }
+    function wing(side, ang, alpha) {
+      ctx.save();
+      ctx.translate(side * 6, -13); ctx.scale(side, 1); ctx.rotate(-ang);
+      ctx.beginPath(); ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(11, 16, 13, 54, 1, 70); ctx.bezierCurveTo(-11, 60, -9, 18, 0, 0);
+      ctx.fillStyle = `rgba(205,225,240,${0.2 * alpha})`; ctx.fill();
+      ctx.strokeStyle = `rgba(228,236,245,${0.75 * alpha})`; ctx.lineWidth = 0.9; ctx.stroke();
+      ctx.strokeStyle = `rgba(228,236,245,${0.45 * alpha})`; ctx.lineWidth = 0.6;
+      ctx.beginPath();                                // longitudinal veins L2-L5 and the two crossveins
+      ctx.moveTo(0, 0); ctx.quadraticCurveTo(8, 30, 7, 60);
+      ctx.moveTo(0, 0); ctx.quadraticCurveTo(2, 36, 2, 69);
+      ctx.moveTo(-1, 4); ctx.quadraticCurveTo(-4, 36, -4, 66);
+      ctx.moveTo(-2, 6); ctx.quadraticCurveTo(-8, 28, -8, 50);
+      ctx.moveTo(1.6, 27); ctx.lineTo(-3, 27);
+      ctx.moveTo(-4, 45); ctx.lineTo(-8, 43);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // legs (front pair is drawn last while grooming so it shows over the head)
+    const grooming = b === "GROOM" && !flying;
+    for (const side of [-1, 1]) for (let i = grooming ? 1 : 0; i < 3; i++) leg(side, i);
+
+    // abdomen: pale tan with dark tergite bands
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(0, 30, 15.5, 27, 0, 0, 7); ctx.fillStyle = "#d9b67a"; ctx.fill(); ctx.clip();
+    ctx.fillStyle = "#5a3d1e";
+    for (let i = 0; i < 5; i++) ctx.fillRect(-17, 15.5 + i * 8.6, 34, 2.6 + i * 0.7);
+    ctx.fillStyle = "rgba(70,44,18,.6)"; ctx.fillRect(-17, 50.5, 34, 8);
+    ctx.fillStyle = "rgba(255,240,210,.18)"; ctx.fillRect(-1.2, 4, 2.4, 46);
+    ctx.restore();
+    ctx.strokeStyle = "#4a3520"; ctx.lineWidth = 0.9;
+    ctx.beginPath(); ctx.ellipse(0, 30, 15.5, 27, 0, 0, 7); ctx.stroke();
+
+    // thorax, scutellum, bristles
+    ctx.beginPath(); ctx.ellipse(0, -9, 16.5, 20, 0, 0, 7); ctx.fillStyle = "#c39552"; ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 9.5, 9, 5.5, 0, 0, 7); ctx.fillStyle = "#b58645"; ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "rgba(100,68,30,.55)"; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(-5, -25); ctx.lineTo(-5, 6); ctx.moveTo(5, -25); ctx.lineTo(5, 6); ctx.stroke();
+    ctx.strokeStyle = "#2e2112"; ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    for (const side of [-1, 1]) for (const [x, y] of [[6, -21], [10, -13], [7, -3], [11, 1], [4, 11]]) {
+      ctx.moveTo(side * x, y); ctx.lineTo(side * (x + 3.2), y + 5);
+    }
+    ctx.stroke();
+
+    // wings: folded over the abdomen at rest, spread and blurred in flight
+    if (flying) {
+      const a = 1.15 + 0.22 * Math.sin(ph * 12);
+      for (const side of [-1, 1]) { wing(side, a - 0.38, 0.4); wing(side, a + 0.3, 0.4); wing(side, a, 0.75); }
+    } else { wing(-1, 0.12, 1); wing(1, 0.12, 1); }
+
+    // proboscis: out and pulsing while feeding
+    if (b === "FEED" && !flying) {
+      const ext = 10 + 6 * Math.abs(Math.sin(ph));
+      ctx.strokeStyle = "#a67f45"; ctx.lineWidth = 4.4;
+      ctx.beginPath(); ctx.moveTo(0, -43); ctx.lineTo(0, -44 - ext); ctx.stroke();
+      ctx.fillStyle = "#8a6532"; ctx.beginPath(); ctx.ellipse(0, -45 - ext, 4.8, 3, 0, 0, 7); ctx.fill();
+    }
+    // antennae with aristae
+    for (const side of [-1, 1]) {
+      ctx.strokeStyle = "#b58645"; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(side * 3.5, -44.5); ctx.lineTo(side * 5.5, -49.5); ctx.stroke();
+      ctx.strokeStyle = "#3b2c1b"; ctx.lineWidth = 0.6;
+      ctx.beginPath(); ctx.moveTo(side * 5.5, -49.5); ctx.lineTo(side * 10.5, -56);
+      ctx.moveTo(side * 7.5, -52); ctx.lineTo(side * 10, -51.5); ctx.moveTo(side * 9, -54); ctx.lineTo(side * 7.6, -56.5); ctx.stroke();
+    }
+    // head, ocelli, compound eyes
+    ctx.beginPath(); ctx.ellipse(0, -35, 13.5, 10.5, 0, 0, 7); ctx.fillStyle = "#cfa566"; ctx.fill();
+    ctx.strokeStyle = "#4a3520"; ctx.lineWidth = 0.9; ctx.stroke();
+    ctx.fillStyle = "#3b2c1b";
+    ctx.beginPath(); ctx.arc(0, -31, 0.9, 0, 7); ctx.arc(-2.2, -28.8, 0.9, 0, 7); ctx.arc(2.2, -28.8, 0.9, 0, 7); ctx.fill();
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.beginPath(); ctx.ellipse(side * 12.5, -36, 7.4, 10.8, side * 0.2, 0, 7);
+      ctx.fillStyle = "#b3122e"; ctx.fill(); ctx.clip();
+      ctx.fillStyle = "rgba(60,4,16,.4)";               // facet stipple
+      for (let r = 0; r < 9; r++) for (let c = 0; c < 7; c++) {
+        ctx.beginPath(); ctx.arc(side * 12.5 - 7.5 + c * 2.5 + (r % 2) * 1.25, -46 + r * 2.4, 0.55, 0, 7); ctx.fill();
+      }
+      ctx.fillStyle = "rgba(255,255,255,.16)"; ctx.beginPath(); ctx.ellipse(side * 14.5, -40, 2.2, 4, side * 0.4, 0, 7); ctx.fill();
+      ctx.restore();
+      ctx.beginPath(); ctx.ellipse(side * 12.5, -36, 7.4, 10.8, side * 0.2, 0, 7);
+      ctx.strokeStyle = "#6e0c1d"; ctx.lineWidth = 1; ctx.stroke();
+    }
+    if (grooming) { leg(-1, 0); leg(1, 0); }
   }
 
   // ---------- experiments ----------
@@ -499,6 +601,10 @@
   let last = performance.now();
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    tick(dt);
+    requestAnimationFrame(frame);
+  }
+  function tick(dt) {
     const subSteps = Math.round(dt / FlySim.DT);
     for (let k = 0; k < subSteps; k++) { applyInputs(FlySim.DT); FlySim.step(sim, 1); }
     // turn spikes into travelling particles (capped)
@@ -509,10 +615,15 @@
     sim.spikes.length = 0;
     updateFly(dt);
     drawArena(); drawBrain();
-    requestAnimationFrame(frame);
   }
   resize();
-  if (location.hash === "#free") { reset(); setSlider("sug", 0.8); } else showExp(0);
+  if (location.hash === "#free") { reset(); setSlider("sug", 0.8); }
+  else if (location.hash === "#shot") {
+    // screenshot mode (used to make the slide image): a hungry fly feeding, brain already settled
+    reset(); setSlider("sug", 0.8); setSlider("hung", 0.6);
+    for (let i = 0; i < 160; i++) tick(0.025);
+  }
+  else showExp(0);
   requestAnimationFrame(frame);
 })();
 </script>

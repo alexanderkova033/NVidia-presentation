@@ -26,7 +26,7 @@
   'use strict';
   var q = new URLSearchParams(location.search);
   var NAME = q.get('name'), BASE = 'http://127.0.0.1:' + q.get('port');
-  var W = 1280, H = 720, TRANSPARENT = 255;
+  var W = +q.get('w') || 1280, H = +q.get('h') || 720, TRANSPARENT = 255, PNG_ONLY = !!q.get('png');
 
   function post(path, body) { return fetch(BASE + path + '?name=' + NAME, { method: 'POST', mode: 'no-cors', body: body }); }
   window.onerror = function (msg, src, line) { post('/err', String(msg) + ' @' + line); };
@@ -80,16 +80,30 @@
   }
   function Mapper(p) {
     var lut = new Int16Array(32768).fill(-1), pal = p.pal, K = p.count;
+    var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    function look(k) {
+      var v = lut[k];
+      if (v < 0) {
+        var r = ((k >> 10) << 3) | 4, g = (((k >> 5) & 31) << 3) | 4, b = ((k & 31) << 3) | 4, bd = 1e9;
+        for (var c = 0; c < K; c++) {
+          var dr = pal[c * 3] - r, dg = pal[c * 3 + 1] - g, db = pal[c * 3 + 2] - b, dd = dr * dr + dg * dg + db * db;
+          if (dd < bd) { bd = dd; v = c; }
+        }
+        lut[k] = v;
+      }
+      return v;
+    }
+    function clip(x) { return x < 0 ? 0 : x > 255 ? 255 : x; }
     return function (d, out) {
       for (var i = 0, j = 0; i < d.length; i += 4, j++) {
-        var k = ((d[i] >> 3) << 10) | ((d[i + 1] >> 3) << 5) | (d[i + 2] >> 3), v = lut[k];
-        if (v < 0) {
-          var r = ((k >> 10) << 3) | 4, g = (((k >> 5) & 31) << 3) | 4, b = ((k & 31) << 3) | 4, bd = 1e9;
-          for (var c = 0; c < K; c++) {
-            var dr = pal[c * 3] - r, dg = pal[c * 3 + 1] - g, db = pal[c * 3 + 2] - b, dd = dr * dr + dg * dg + db * db;
-            if (dd < bd) { bd = dd; v = c; }
-          }
-          lut[k] = v;
+        var r = d[i], g = d[i + 1], b = d[i + 2];
+        var v = look(((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3));
+        var er = pal[v * 3] - r, eg = pal[v * 3 + 1] - g, eb = pal[v * 3 + 2] - b;
+        if (er * er + eg * eg + eb * eb > 20) {
+          // only colours the palette misses (gradients) get a fixed ordered dither; flat fills stay flat,
+          // and because the pattern depends on position alone, frame differencing still works
+          var o = BAYER[(((j / W) | 0) & 3) * 4 + (j % W & 3)] - 7.5;
+          v = look(((clip(r + o) >> 3) << 10) | ((clip(g + o) >> 3) << 5) | (clip(b + o) >> 3));
         }
         out[j] = v;
       }
@@ -142,9 +156,10 @@
 
   // ---------- capture
   var el = document.getElementById('stage');
+  el.style.width = W + 'px'; el.style.height = H + 'px';
   // frames/delay(cs)/loop/hold drive the generic time-based export; the first three have custom paths in run()
   var SPEC = {
-    cpuGpu: { opts: { sheen: false } }, stockStory: {}, flyBrain: { opts: { sway: false } },
+    cpuGpu: { opts: { sheen: false } }, stockStory: { opts: { calm: true } }, flyBrain: { opts: { sway: false, counters: !PNG_ONLY } },
     journey: { delay: 6, frames: 172, loop: false, hold: true },
     boardBrain: { delay: 6, frames: 200, loop: true },
     flyZoom: { delay: 8, frames: 114, loop: false, hold: true },
@@ -216,6 +231,10 @@
   var palObj;
   function start(loop) { palObj = buildPalette(hist, 255); map = Mapper(palObj); gif = new Gif(palObj.pal, loop); }
 
+  if (PNG_ONLY) {                            // still image only: leave any existing GIF alone
+    posterPng.then(function (png) { return post('/png', png); }).then(function () { return post('/done', 'png only'); });
+    return;
+  }
   var t0 = performance.now();
   var bytes = run();
   posterPng.then(function (png) {

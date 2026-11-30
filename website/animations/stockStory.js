@@ -1,6 +1,6 @@
 /* stockStory — a stylised share-price line that draws itself once (~10 s).
  * Shape is illustrative, not exact prices; November 2026 is stretched on the x axis.
- * API: window.Art.stockStory(el) -> { start(), stop(), renderAt(t) }
+ * API: window.Art.stockStory(el, { calm: false }) -> { start(), stop(), renderAt(t) }
  */
 (function () {
   'use strict';
@@ -98,7 +98,9 @@
     return XMAX;
   }
 
-  Art.stockStory = function (el) {
+  Art.stockStory = function (el, opts) {
+    // calm: the projector look - no glitch, lighter shake and flash, less glow, larger small type
+    var calm = !!(opts && opts.calm), TXT = calm ? 1.3 : 1, BIG = calm ? 1.12 : 1;
     var price = buildSeries();
     var sx = new Float32Array(M), sy = new Float32Array(M);
     var G = null, U = 1, raf = 0, running = false, t0 = 0, idleT = T_STILL, idleStill = true;
@@ -168,7 +170,7 @@
 
       ctx.save();
       if (!still && t > 6.2 && t < 7.2) {
-        var amp = U * 0.024 * Math.pow(1 - (t - 6.2), 2);
+        var amp = U * (calm ? 0.008 : 0.024) * Math.pow(1 - (t - 6.2), 2);
         ctx.translate((Math.random() * 2 - 1) * amp, (Math.random() * 2 - 1) * amp);
       }
 
@@ -188,12 +190,12 @@
         ctx.beginPath(); ctx.moveTo(X(X_NOV), G.t * 0.6); ctx.lineTo(X(X_NOV), G.b); ctx.stroke();
         ctx.setLineDash([]);
         rich(ctx, [['NOVEMBER 2026 · ZOOMED IN', 'rgba(255,45,85,0.9)']],
-             (X(X_NOV) + G.r) / 2, G.b + U * 0.04, U * 0.03, 'center', G.r - X(X_NOV));
+             (X(X_NOV) + G.r) / 2, G.b + U * 0.04, U * 0.03 * TXT, 'center', G.r - X(X_NOV));
         ctx.globalAlpha = 1;
       }
       ctx.globalAlpha = 0.45;
-      rich(ctx, [['2025', WHITE]], X(0.13), G.b + U * 0.04, U * 0.03, 'center');
-      if (prog > 0.45) rich(ctx, [['2026', WHITE]], X(0.47), G.b + U * 0.04, U * 0.03, 'center');
+      rich(ctx, [['2025', WHITE]], X(0.13), G.b + U * 0.04, U * 0.03 * TXT, 'center');
+      if (prog > 0.45) rich(ctx, [['2026', WHITE]], X(0.47), G.b + U * 0.04, U * 0.03 * TXT, 'center');
       ctx.globalAlpha = 1;
 
       // ---- the line (green / red crash / green)
@@ -211,9 +213,11 @@
         a = segs[s][0]; b = Math.min(segs[s][1], fi);
         if (b <= a) continue;
         ctx.strokeStyle = segs[s][2];
-        ctx.globalAlpha = 0.16; ctx.lineWidth = U * 0.026;
-        ctx.beginPath(); trace(ctx, a, b); ctx.stroke();
-        ctx.globalAlpha = 0.3; ctx.lineWidth = U * 0.014;
+        if (!calm) {
+          ctx.globalAlpha = 0.16; ctx.lineWidth = U * 0.026;
+          ctx.beginPath(); trace(ctx, a, b); ctx.stroke();
+        }
+        ctx.globalAlpha = calm ? 0.16 : 0.3; ctx.lineWidth = U * (calm ? 0.011 : 0.014);
         ctx.beginPath(); trace(ctx, a, b); ctx.stroke();
         ctx.globalAlpha = 1; ctx.lineWidth = Math.max(2, U * 0.0065);
         ctx.beginPath(); trace(ctx, a, b); ctx.stroke();
@@ -246,9 +250,9 @@
         ctx.save();
         var maxW1 = Math.min(bx - G.l, X(0.52) - bx) * 2;
         ctx.translate(bx, by - U * 0.07); ctx.scale(m.s, m.s);
-        sz = rich(ctx, [['FIRST ', WHITE], ['$5 TRILLION', GOLD], [' COMPANY', WHITE]], 0, 0, U * 0.064, 'center', maxW1);
+        sz = rich(ctx, [['FIRST ', WHITE], ['$5 TRILLION', GOLD], [' COMPANY', WHITE]], 0, 0, U * 0.064 * BIG, 'center', maxW1);
         ctx.globalAlpha = m.a * 0.75;
-        rich(ctx, [['OCT 2025', WHITE]], 0, -sz * 0.5 - U * 0.024, U * 0.032, 'center');
+        rich(ctx, [['OCT 2025', WHITE]], 0, -sz * 0.5 - U * 0.024 * TXT, U * 0.032 * TXT, 'center');
         ctx.restore();
         ctx.globalAlpha = 1;
       }
@@ -261,9 +265,9 @@
         marker(bx, by, GREEN);
         ctx.save();
         ctx.translate(bx, by - U * 0.075); ctx.scale(m.s, m.s);
-        sz = rich(ctx, [['PEAK ', WHITE], ['~$243', GREEN]], 0, 0, U * 0.082, 'center', (G.r - G.l) * 0.26);
+        sz = rich(ctx, [['PEAK ', WHITE], ['~$243', GREEN]], 0, 0, U * 0.082 * BIG, 'center', (G.r - G.l) * 0.29);
         ctx.globalAlpha = m.a * 0.75;
-        rich(ctx, [['OCT 2026', WHITE]], 0, -sz * 0.5 - U * 0.022, U * 0.032, 'center');
+        rich(ctx, [['OCT 2026', WHITE]], 0, -sz * 0.5 - U * 0.022 * TXT, U * 0.032 * TXT, 'center');
         ctx.restore();
         ctx.globalAlpha = 1;
       }
@@ -276,7 +280,7 @@
         var jit = still ? 0 : U * 0.006 * clamp(1 - (t - T3) / 0.7);
         ctx.translate(bx + (Math.random() * 2 - 1) * jit, yy + (Math.random() * 2 - 1) * jit);
         ctx.scale(m.s, m.s);
-        rich(ctx, [['NOV 12: ', WHITE], ['CEO RESIGNS', RED]], 0, 0, U * 0.098, 'right', bx - G.l - U * 0.01);
+        rich(ctx, [['NOV 12: ', WHITE], ['CEO RESIGNS', RED]], 0, 0, U * 0.098 * BIG, 'right', bx - G.l - U * 0.01);
         ctx.restore();
       }
       if (still || t >= T_LOW) marker(X(X_CRASH1), py(I(X_CRASH1)), RED);
@@ -301,7 +305,7 @@
         ctx.translate(G.r, yy); ctx.scale(m.s, m.s);
         rich(ctx, [['REINSTATED', GREEN]], 0, 0, sz, 'right', maxW4);
         ctx.globalAlpha = m.a * 0.85;
-        rich(ctx, [['NOV 23', WHITE]], 0, -sz * 0.5 - U * 0.022, U * 0.036, 'right');
+        rich(ctx, [['NOV 23', WHITE]], 0, -sz * 0.5 - U * 0.022 * TXT, U * 0.036 * TXT, 'right');
         ctx.restore();
         ctx.globalAlpha = 1;
       }
@@ -311,9 +315,9 @@
         by = sy[M - 1];
         ctx.save();
         ctx.globalAlpha = m.a * 0.85;
-        rich(ctx, [['TODAY', WHITE]], G.r, by + U * 0.05, U * 0.036, 'right');
+        rich(ctx, [['TODAY', WHITE]], G.r, by + U * 0.05 * TXT, U * 0.036 * TXT, 'right');
         ctx.globalAlpha = m.a;
-        ctx.translate(G.r, by + U * 0.125); ctx.scale(m.s, m.s);
+        ctx.translate(G.r, by + U * (0.125 + (TXT - 1) * 0.06)); ctx.scale(m.s, m.s);
         rich(ctx, [['~$151', GOLD]], 0, 0, U * 0.1, 'right', G.r - X(0.865));
         ctx.restore();
       }
@@ -345,7 +349,7 @@
 
       // ---- ticker
       ctx.globalAlpha = 0.6;
-      rich(ctx, [['NVDA · SHARE PRICE (STYLISED)', WHITE]], G.l, h * 0.055, U * 0.03, 'left', (G.r - G.l) * 0.3);
+      rich(ctx, [['NVDA · SHARE PRICE (STYLISED)', WHITE]], G.l, h * 0.055, U * 0.03 * TXT, 'left', (G.r - G.l) * 0.4);
       ctx.globalAlpha = 1;
       rich(ctx, [['$' + Math.round(tipP), tipC]], G.l, h * 0.055 + U * 0.085, U * 0.115, 'left');
       ctx.restore();
@@ -353,19 +357,19 @@
       if (still) return;
       // ---- full-screen crash / recovery effects
       if (t > T3 && t < 7.8) {
-        ctx.globalAlpha = clamp((t - T3) / 0.15) * clamp((7.8 - t) / 0.4);
+        ctx.globalAlpha = clamp((t - T3) / 0.15) * clamp((7.8 - t) / 0.4) * (calm ? 0.5 : 1);
         ctx.fillStyle = G.vig; ctx.fillRect(0, 0, w, h);
         ctx.globalAlpha = 1;
       }
       if (t > T3 && t < T3 + 0.6) {
-        ctx.fillStyle = 'rgba(255,45,85,' + (0.26 * (1 - (t - T3) / 0.6)).toFixed(3) + ')';
+        ctx.fillStyle = 'rgba(255,45,85,' + ((calm ? 0.1 : 0.26) * (1 - (t - T3) / 0.6)).toFixed(3) + ')';
         ctx.fillRect(0, 0, w, h);
       }
       if (t > T4 && t < T4 + 0.4) {
         ctx.fillStyle = 'rgba(118,255,3,' + (0.2 * (1 - (t - T4) / 0.4)).toFixed(3) + ')';
         ctx.fillRect(0, 0, w, h);
       }
-      if (t > 6.25 && t < 6.95) {      // glitch: displaced horizontal slices
+      if (!calm && t > 6.25 && t < 6.95) {      // glitch: displaced horizontal slices
         var W = S.canvas.width, H = S.canvas.height, power = 1 - (t - 6.25) / 0.7;
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         for (var gl = 0; gl < 6; gl++) {

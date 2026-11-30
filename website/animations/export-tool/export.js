@@ -16,6 +16,10 @@ const names = process.argv.slice(2).length ? process.argv.slice(2) : ['cpuGpu', 
   'actDivider-I', 'actDivider-II', 'actDivider-III', 'actDivider-IV'];
 fs.mkdirSync(OUT, { recursive: true });
 
+// export size per animation (default 1280x720) and stills that are exported without a GIF
+const SIZE = { stockStory: [1920, 1080], cpuGpu: [1920, 1080], boardBrain: [1920, 1080], flyBrain: [1920, 1080] };
+const PNG_ONLY = { flyBrain: true };
+
 let pending = null;
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
@@ -37,9 +41,11 @@ const server = http.createServer((req, res) => {
 function runOne(name, port) {
   return new Promise((resolve, reject) => {
     const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'art-export-'));
-    const url = pathToFileURL(path.join(__dirname, 'capture.html')).href + '?name=' + name + '&port=' + port;
+    const [w, h] = SIZE[name] || [1280, 720];
+    const url = pathToFileURL(path.join(__dirname, 'capture.html')).href + '?name=' + name + '&port=' + port +
+      '&w=' + w + '&h=' + h + (PNG_ONLY[name] ? '&png=1' : '');
     const chrome = spawn(CHROME, ['--headless=new', '--disable-gpu', '--force-device-scale-factor=1', '--hide-scrollbars',
-      '--window-size=1280,720', '--no-first-run', '--user-data-dir=' + profile, url], { stdio: 'ignore' });
+      '--window-size=' + w + ',' + h, '--no-first-run', '--user-data-dir=' + profile, url], { stdio: 'ignore' });
     const timer = setTimeout(() => finish(new Error(name + ': timed out')), 6 * 60 * 1000);
     function finish(err, msg) {
       clearTimeout(timer);
@@ -59,7 +65,7 @@ server.listen(0, '127.0.0.1', async () => {
   for (const name of names) {
     try {
       const msg = await runOne(name, port);
-      const size = fs.statSync(path.join(OUT, name + '.gif')).size;
+      const size = fs.statSync(path.join(OUT, name + (PNG_ONLY[name] ? '.png' : '.gif'))).size;
       console.log(name + ': ' + msg + ' -> ' + (size / 1048576).toFixed(2) + ' MB');
     } catch (e) {
       failed = true;

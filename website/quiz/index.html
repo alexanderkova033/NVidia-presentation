@@ -113,7 +113,7 @@
     </form>
 
     <div id="stage-start" class="center screen" style="flex:0" hidden>
-      <p class="hint">Players: open this address on your phone</p>
+      <p class="hint">Players: open this address on your phone or iPad</p>
       <p class="stage-url" id="player-url"></p>
       <p class="hint">Presenter: press <b>Space</b> or <b>→</b> to start</p>
     </div>
@@ -156,24 +156,24 @@
     { q: "What does NVIDIA mainly sell that powers AI?",
       a: ["GPUs (graphics chips)", "Smartphones", "Social media ads", "Electric cars"],
       why: "GPUs do thousands of simple calculations at once, perfect for AI." },
-    { q: "In Oct 2025 NVIDIA became the first company ever worth…?",
-      a: ["$5 trillion", "$1 trillion", "$500 billion", "$10 trillion"],
-      why: "Oct 29, 2025." },
+    { q: "Where did NVIDIA's three founders plan the company in 1993?",
+      a: ["Over meals at a Denny's restaurant", "In a university lab at Stanford", "In a garage in Taiwan", "At Apple's headquarters"],
+      why: "Jensen Huang had worked at Denny's as a teenager — decades later NVIDIA was planned in one." },
     { q: "NVIDIA's revenue in ONE quarter (Aug–Oct 2026) was about…?",
       a: ["$116 billion", "$11.6 billion", "$1.2 billion", "$500 billion"],
       why: "$115.8B, up 103% from a year earlier." },
-    { q: "What is \"Vera Rubin\"?",
-      a: ["NVIDIA's new AI supercomputer platform", "A new video game", "NVIDIA's new CEO", "A Chinese chip factory"],
-      why: "Named after the astronomer who found evidence of dark matter; started shipping fall 2026." },
+    { q: "What does \"key-person risk\" mean?",
+      a: ["A company depends so much on one leader that losing them shakes it", "A CEO has too many keys to the office", "One employee knows all the passwords", "A company has too few managers"],
+      why: "Around 60 people report straight to Huang — so when he resigned, the whole company shook." },
     { q: "Why does the US limit NVIDIA's AI chip sales to China?",
       a: ["National security — AI chips are seen as strategic", "They are too expensive", "China banned video games", "The chips don't work there"],
       why: "Advanced AI chips are treated almost like strategic weapons tech." },
     { q: "What happened on Nov 12, 2026?",
       a: ["CEO Jensen Huang resigned", "NVIDIA was bought by Apple", "NVIDIA went bankrupt", "NVIDIA moved to China"],
       why: "CFO Colette Kress became interim CEO." },
-    { q: "Who took over as interim CEO?",
-      a: ["Colette Kress, the CFO", "Elon Musk", "Sam Altman", "Nobody"],
-      why: "She kept her CFO job at the same time." },
+    { q: "A starving fly is offered sugar mixed with something bitter. What does it do?",
+      a: ["Eats it — hunger turns the \"yuck\" signal down", "Refuses it — bitter always wins", "Grooms its legs instead", "Flies away immediately"],
+      why: "Body state re-weights the brain's signals. NVIDIA's board flipped the same way when a new signal arrived." },
     { q: "Why was Jensen Huang reinstated on Nov 23?",
       a: ["The board reversed course after input from senior US government officials", "He won a court case", "Shareholders voted online", "He bought the company back"],
       why: "The board said so in its announcement; an independent investigation is ongoing." },
@@ -360,7 +360,7 @@
     if (STAGE) {
       $("end-name").textContent = "";
       $("end-score").textContent = "GG!";
-      $("end-count").textContent = "Show your phone — who's the Trillion-Dollar Brain?";
+      $("end-count").textContent = "Show your screen — who's the Trillion-Dollar Brain?";
       $("end-rank").textContent = "";
       $("again").hidden = true;
       return;
