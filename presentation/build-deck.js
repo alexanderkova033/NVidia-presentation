@@ -91,6 +91,11 @@ function beats(s, items, { y0 = 2.1, gap = 1.12, leadW = 2.6, leadSize = 30, tex
     s.addText(txt, T({ x: M + leadW + 0.2, y: y + 0.05, w: W - 2 * M - leadW - 0.2, h: gap - 0.2, fontFace: F.body, fontSize: textSize, color: s._dark ? C.nightText : C.text, valign: "top", objectName: nm(kind, b) }));
   });
 }
+function strip(s, file, alt, text) { // animation slightly smaller + caption in its own strip, so nothing covers baked-in labels
+  const ih = H - 1.0, iw = ih * 16 / 9;
+  s.addImage({ path: file, x: (W - iw) / 2, y: 0, w: iw, h: ih, altText: alt, objectName: nm("static") });
+  s.addText(text, T({ x: M, y: H - 0.88, w: W - 2 * M, h: 0.75, fontFace: F.title, fontSize: 22, color: "FFFFFF", align: "center", valign: "middle", objectName: nm("static") }));
+}
 function launch(s, file, alt, text, label, url) { // screenshot of a live activity + its own caption strip + button
   const ih = H - 1.0, iw = ih * 16 / 9;
   s.addImage({ path: file, x: (W - iw) / 2, y: 0, w: iw, h: ih, altText: alt, objectName: nm("static") });
@@ -139,7 +144,7 @@ const VOTE_Q = "A government should be allowed to help choose who runs a company
 
 // ================================================================ ACT 1
 pres.addSection({ title: "Act 1 · The man" });
-divider("Act 1 · The man", 1, "The man in the leather jacket", "Who is Jensen Huang?", "actDivider-I.gif", C.yellow).addNotes("Act 1: who he is, and why one person matters so much to a $4 trillion company.");
+divider("Act 1 · The man", 1, "The man in the leather jacket", "Who is Jensen Huang?", "actDivider-I.gif", C.yellow).addNotes("Act 1: who he is, and why one person matters so much to a company worth trillions.");
 
 // 5 · Journey (approved)
 {
@@ -148,11 +153,15 @@ divider("Act 1 · The man", 1, "The man in the leather jacket", "Who is Jensen H
   const px = W * 0.65;
   hero(s, photo("jensen-tall.jpg"), { x: px, y: 0, w: W - px, h: H }, { alt: "Jensen Huang, April 2026" });
   s.addText("Photo: A. Eidesvik, CC BY 4.0", T({ x: px + 0.15, y: H - 0.35, w: 3.5, h: 0.25, fontFace: F.body, fontSize: 9, color: "FFFFFF", objectName: nm("static") }));
-  s.addNotes("Born 1963 in Tainan, Taiwan. At about nine he was sent to the US and ended up at a strict boarding school in rural Kentucky. Washed dishes at Denny's as a teen. Engineering at Oregon State, then Stanford. In 1993 he co-founded NVIDIA in San Jose, at 30, and ran it for 33 years. (≈2 min)");
+  s.addNotes("Born 1963 in Tainan, Taiwan. At about nine he was sent to the US and ended up at a strict boarding school in rural Kentucky. Washed dishes at Denny's as a teen. Engineering at Oregon State, then Stanford. In 1993, at 30, he co-founded NVIDIA, planned over meals at a Denny's in San Jose, and ran it for 33 years. (≈2 min)");
 }
 
 // 6 · The bets (click reveals)
-{
+if (fs.existsSync(media("bets.gif"))) {
+  const s = slide("Act 1 · The man", "BLEED");
+  full(s, media("bets.gif"), "Animation: NVIDIA's pulse nearly flatlines in the 1990s, then grows with each bet: CUDA 2006, AlexNet 2012, ChatGPT 2022");
+  s.addNotes("The company's pulse. In the 1990s its first chip flopped and Huang says it was '30 days from going out of business'. Then the bets: CUDA in 2006 (investors called it a waste), AlexNet in 2012 (a breakthrough AI trained on two NVIDIA gaming cards), ChatGPT in 2022. Sixteen years from the bet to the boom. He also runs NVIDIA very personally, about 60 people report to him: key-person risk. Remember it for Act 4. (≈2 min)");
+} else {
   const s = slide("Act 1 · The man", "LIGHT", { act: "Act 1 · The man", source: "NVIDIA history; interviews with Jensen Huang; Krizhevsky et al. (2012)" });
   title(s, "His company nearly died. Then he bet it on GPUs, years before AI needed them.");
   beats(s, [
@@ -171,7 +180,7 @@ const HEADLINES = [
   ["NVIDIA stock jumps 31% in a single day, its best day since 2003", true],
   ["Scientists run an entire fruit-fly brain inside a computer", true],
   ["NVIDIA buys TikTok to train its AI on dance videos", false],
-  ["NVIDIA earned more than $1 billion a day last quarter", true],
+  ["NVIDIA took in more than $1 billion a day last quarter", true],
 ];
 {
   const s = slide("Act 1 · The man", "LIGHT", { act: "Quiz 1 of 3" });
@@ -192,8 +201,7 @@ divider("Act 2 · The machine", 2, "The machine", "How did NVIDIA get so big?", 
 // 9 · CPU vs GPU
 {
   const s = slide("Act 2 · The machine", "BLEED");
-  full(s, media("cpuGpu.gif"), "Animation: a CPU and a GPU each work through 10,000 jobs");
-  caption(s, "AI is trillions of easy sums. A GPU does thousands at once, so NVIDIA sells the shovels of the AI gold rush.", { top: true });
+  strip(s, media("cpuGpu.gif"), "Animation: a CPU and a GPU each work through 10,000 jobs", "AI is trillions of easy sums. A GPU does thousands at once: NVIDIA sells the shovels of the AI gold rush.");
   s.addNotes("A CPU is one genius doing tasks one by one; a GPU is 10,000 kids each doing one easy sum at the same time. Watch: same 10,000 jobs, the GPU finishes while the CPU has barely started. That's why every AI company buys NVIDIA chips. (≈1.5 min)");
 }
 
@@ -205,7 +213,11 @@ divider("Act 2 · The machine", 2, "The machine", "How did NVIDIA get so big?", 
 }
 
 // 11 · The money (chart hero)
-{
+if (fs.existsSync(media("money.gif"))) {
+  const s = slide("Act 2 · The machine", "BLEED");
+  full(s, media("money.gif"), "Animation: a counter of more than $1 billion a day beside yearly revenue stacks growing from $27B to $215.9B");
+  s.addNotes("Last quarter: $115.8 billion, up 103%, more than a billion dollars every day. Yearly revenue grew from $27 billion in fiscal 2023 to almost $216 billion in fiscal 2026, eight times in three years. (≈1 min)");
+} else {
   const s = slide("Act 2 · The machine", "LIGHT", { act: "Act 2 · The machine", source: "NVIDIA annual results FY2023–FY2026; Q3 FY2027 results (Nov 17 2026)" });
   title(s, "Last quarter NVIDIA took in $115.8 billion. That's more than a billion dollars a day.");
   s.addChart(pres.charts.BAR, [{ name: "Revenue", labels: ["2023", "2024", "2025", "2026"], values: [27.0, 60.9, 130.5, 215.9] }], {
@@ -222,7 +234,11 @@ divider("Act 2 · The machine", 2, "The machine", "How did NVIDIA get so big?", 
 }
 
 // 12 · Risks (click reveals)
-{
+if (fs.existsSync(media("risks.gif"))) {
+  const s = slide("Act 2 · The machine", "BLEED");
+  full(s, media("risks.gif"), "Animation: two risks, money going in a loop between NVIDIA and its customers, and China behind a 25% toll gate");
+  s.addNotes("Risk 1, circular money: NVIDIA invests in its own customers ($100B plan with OpenAI, later reported stalled; $5B in Intel; $20B Groq deal), and they buy NVIDIA chips. Critics ask how real the demand is. Risk 2, China: the US treats top AI chips like weapons; H200 sales were allowed in Dec 2025 with a 25% cut for the US government, China pushed back, and NVIDIA now expects $0 from Chinese data centres. Keep China in mind for Act 4. (≈1.5 min)");
+} else {
   const s = slide("Act 2 · The machine", "LIGHT", { act: "Act 2 · The machine", source: "Company announcements Sept–Dec 2025; US export rules; NVIDIA outlook Nov 2026" });
   title(s, "Two things could knock it over: money that goes in circles, and China.");
   beats(s, [
@@ -247,8 +263,7 @@ divider("Act 3 · The brain", 3, "The brain", "How does anything make a decision
 // 15 · Fly decides
 {
   const s = slide("Act 3 · The brain", "BLEED");
-  full(s, media("flyDecides.gif"), "Animation: a fly feeding on sugar escapes when a shadow looms");
-  caption(s, "Sugar says eat. A shadow says run. Running wins, in milliseconds.");
+  strip(s, media("flyDecides.gif"), "Animation: a fly feeding on sugar escapes when a shadow looms", "Sugar says eat. A shadow says run. Running wins, in milliseconds.");
   s.addNotes("A brain decides by weighing signals: some push, some brake, and the strongest action wins. Danger beats dinner, through the fastest wire in the fly, the Giant Fiber. And body state changes the weights: a starving fly will eat bitter food it would normally refuse. Remember that one. (≈1 min)");
 }
 
@@ -314,14 +329,16 @@ if (fs.existsSync(media("crisis15.gif"))) {
 // 20 · Flip the decision (circuit version, approved)
 {
   const s = slide("Act 4 · The crisis", "BLEED");
-  full(s, media("boardBrain.gif"), "Animation: the board's decision flips when one extra signal is added, like the starving fly");
-  caption(s, "Same scandal, same profits. One extra signal, and the board flips, like the starving fly.", { w: 8.6 });
-  button(s, "Flip it yourself", LOCAL + "board-brain/index.html?preset=nov12", { x: W - M - 3.2, y: H - 0.8, w: 3.2, h: 0.6, dark: true });
-  s.addNotes("Experiment 3 again. The starving fly ate bitter food because hunger turned the 'yuck' down. The board first let the scandal win. Then a new signal arrived, pressure from senior government officials, and the same board made the opposite decision. Click 'Flip it yourself' and let the class switch government pressure on and off. (≈2 min)");
+  launch(s, media("boardBrain.gif"), "Animation: the board's decision flips when one extra signal is added, like the starving fly", "The board flipped like the starving fly. Now you try.", "Flip it yourself", LOCAL + "board-brain/index.html?preset=nov12");
+  s.addNotes("Experiment 3 again. The starving fly ate bitter food because hunger turned the 'yuck' down. At first the scandal won: he resigned, and on Nov 17 the board said he would not return. Then a new signal arrived, pressure from senior government officials, and the same board made the opposite decision. Click 'Flip it yourself' and let the class switch government pressure on and off. (≈2 min)");
 }
 
 // 21 · Ethics (click reveals)
-{
+if (fs.existsSync(media("questions.gif"))) {
+  const s = slide("Act 4 · The crisis", "BLEED");
+  full(s, media("questions.gif"), "Animation: four open questions appear one by one, with a keyhole, stacked boxes, a bending ruler and broken chain links");
+  s.addNotes("Ask, don't answer; let each card sit while you talk. Private or everyone's business: an affair is private, but the boss of a strategic company allegedly close to a foreign intelligence asset? Power at work: Reuters reported a relationship with an employee; why do companies restrict boss–staff relationships? Do rules bend for giants: the US took a 25% cut of chip sales to China and a linked company, Megaspeed, was blacklisted. Can the board be trusted: Nov 17 'no intention to reinstate', Nov 23 reinstated; investors have sued. Present both sides; allegations are not proven. (≈3 min)");
+} else {
   const s = slide("Act 4 · The crisis", "LIGHT", { act: "Was it right?", source: "NYT, Reuters, CNBC reporting; US Commerce/DOJ statement (Nov 17 2026)" });
   title(s, "Four questions nobody has answered yet.");
   beats(s, [
@@ -369,7 +386,7 @@ if (fs.existsSync(media("takeaways.gif"))) {
   [
     ["cpuGpu.png", "The machine", "AI runs on NVIDIA because GPUs do thousands of sums at once. Huang bet on that 20 years early.", C.green],
     ["boardBrain.png", "The brain", "Brains and boards decide by weighing signals. Add one signal and the decision can flip.", C.blue],
-    ["stockStory.png", "The power", "A $4 trillion company can hinge on one person, and on governments. Congress questions him this week.", C.red],
+    ["stockStory.png", "The power", "One company can hinge on one person, and on governments. Congress questions him this week.", C.red],
   ].forEach(([pic, lead, txt, col], i) => {
     const x = M + i * 4.0, w = 3.75, k = i + 1;
     s.addImage({ path: media(pic), x, y: 2.0, w, h: w * 9 / 16, altText: lead, objectName: nm("click", k) });
@@ -404,7 +421,7 @@ pres.addSection({ title: "Presenter only" });
     T({ x: M, y: 1.1, w: W - 2 * M, h: 5.8, fontFace: F.body, fontSize: 14, color: C.text, valign: "top", objectName: nm("static") }));
 }
 {
-  const s = slide("Presenter only", "LIGHT", { act: "For the presenter (hidden) · running order, about 38 minutes" });
+  const s = slide("Presenter only", "LIGHT", { act: "For the presenter (hidden) · running order, about 39 minutes" });
   hidden.add(slideNo);
   const rows = [["1–3", "Title, quick vote, stock cold open", "2.5"], ["4–7", "Act 1: journey, the bets, quiz 1", "6"], ["8–12", "Act 2: GPUs, $5 trillion, money, risks", "5.5"], ["13–16", "Act 3: fly zoom, fly decides, the lab", "8"], ["17–20", "Act 4: 15 days, trading game, flip the decision", "9"], ["21–25", "Ethics, quiz 2, big vote, takeaways, phone quiz", "8"]];
   rows.forEach(([a, b2, c], i) => {

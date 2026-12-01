@@ -23,6 +23,7 @@
 <script src="../trillionScale.js"></script>
 <script src="../crisis15.js"></script>
 <script src="../takeaways.js"></script>
+<script src="../textSlides.js"></script>
 <script>
 /* Renders one animation frame by frame, encodes an animated GIF in the page
  * (global palette, frame differencing, LZW) and POSTs gif + poster png to export.js. */
@@ -174,6 +175,10 @@
     'actDivider-III': { art: 'actDivider', opts: { act: 'III' }, delay: 8, frames: 50, loop: true },
     'actDivider-IV': { art: 'actDivider', opts: { act: 'IV' }, delay: 8, frames: 50, loop: true },
     crisis15: { delay: 8, frames: 182, loop: false, hold: true },
+    bets: { delay: 8, frames: 150, loop: false, hold: true },
+    money: { delay: 8, frames: 138, loop: false, hold: true },
+    risks: { delay: 8, frames: 157, loop: false, hold: true },
+    questions: { delay: 8, frames: 157, loop: false, hold: true },
     // pictures come from export.js's /media/ route (with CORS), so the canvas stays readable
     takeaways: { opts: { base: BASE + '/media/', cors: true }, delay: 8, frames: 138, loop: false, hold: true }
   };
@@ -185,6 +190,7 @@
 
   var poster, posterPng;                     // the settled final frame, grabbed once the animation says it is ready
 
+  var HOLD = 65535;                          // longest delay a GIF frame can carry (about 655 s): play-once exports must not restart mid-talk
   var hist = new Hist(), map, gif, prev = null, cur = new Uint8Array(W * H), diff = new Uint8Array(W * H), frames = 0;
   function push(data, delayCs) {
     map(data, cur);
@@ -205,7 +211,7 @@
       for (i = 0; i < 12; i++) { inst.renderAt((i + 0.5) / 12 * spec.frames * step); hist.add(grab()); }
       start(spec.loop);
       for (i = 0; i < spec.frames; i++) { inst.renderAt(i * step); push(grab(), spec.delay); }
-      if (spec.hold) { push(poster, 6000); push(poster, 6000); }
+      if (spec.hold) { push(poster, HOLD); push(poster, HOLD); }
     } else if (NAME === 'cpuGpu') {
       [0.2, 1.1, 1.3, 1.5, 1.7, 1.8, 2.2, 3, 5, 7, 8.8].forEach(function (s) { inst.renderAt(s); hist.add(grab()); });
       start(true);
@@ -215,8 +221,8 @@
       [1, 2.6, 4.8, 6.35, 6.45, 6.6, 6.8, 7.2, 7.9, 9, 10.2].forEach(function (s) { inst.renderAt(s); hist.add(grab()); });
       start(false);                          // no loop extension: plays once
       for (i = 0; i < 206; i++) { inst.renderAt(i * 0.05); push(grab(), 5); }
-      push(poster, 6000);                    // hold the final frame
-      push(poster, 6000);
+      push(poster, HOLD);                    // hold the final frame
+      push(poster, HOLD);
     } else {
       var DT = 0.07, L = 76, X = 14, first = [];
       for (i = 0; i < 60; i++) { inst.advance(100, 0.05); if (i > 20 && i % 6 === 0) hist.add(grab()); }

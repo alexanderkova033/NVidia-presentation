@@ -75,7 +75,7 @@
     <a class="back" href="../index.html">&#9664; Home</a>
     <h1 class="display">Flip the <span class="green">decision</span></h1>
     <span class="spacer"></span>
-    <button class="story" id="p12" type="button" aria-pressed="false"><b>1</b>Nov 12: scandal</button>
+    <button class="story" id="p12" type="button" aria-pressed="false"><b>1</b>Nov 12&ndash;17: scandal</button>
     <button class="story" id="p23" type="button" aria-pressed="false"><b>2</b>Nov 23: government steps in</button>
   </header>
   <p class="how">Tap a signal to switch it on or off &mdash; watch the decision change.</p>
@@ -129,14 +129,14 @@
                   '+~': 'Sweet, and the fly is hungry, so it eats.',
                   '-~': 'Hunger makes the bitter count less, but there is nothing sweet, so the fly still rejects it.',
                   '+-~': 'Hunger made the bitter taste count less, so the fly eats.' } },
-    board: { hub: ['BOARD', 'DECIDES'], yes: 'KEEP CEO', no: 'REMOVE CEO', neg: COL.red, gate: ['makes the scandal', 'count less'],
+    board: { hub: ['BOARD', 'DECIDES'], yes: 'KEEP CEO', no: 'CEO OUT', neg: COL.red, gate: ['makes the scandal', 'count less'],
              why: { '': 'Nothing to decide yet.',
                     '+': 'Record profits and nothing against him, so the board keeps the CEO.',
-                    '-': 'A scandal and nothing to set against it, so the board removes the CEO.',
+                    '-': 'A scandal and nothing to set against it, so the CEO stays out.',
                     '~': 'Government pressure, but nothing to decide yet.',
-                    '+-': 'The scandal counts for more than the profits, so the board removes the CEO.',
+                    '+-': 'The scandal counts for more than the profits, so the CEO stays out.',
                     '+~': 'Record profits and no scandal, so the board keeps the CEO.',
-                    '-~': 'The scandal counts less, but there are no profits to set against it, so the board still removes the CEO.',
+                    '-~': 'The scandal counts less, but there are no profits to set against it, so the CEO still stays out.',
                     '+-~': 'Government pressure made the scandal count less, so the board keeps the CEO.' } }
   };
 

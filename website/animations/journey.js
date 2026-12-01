@@ -174,7 +174,7 @@
     { year: '1963', place: 'TAINAN, TAIWAN', desc: ['Born'] },
     { year: '~1973', place: 'KENTUCKY, USA', desc: ['Sent to boarding', 'school at age 9'] },
     { year: '1984', place: 'OREGON STATE', desc: ['Electrical', 'engineering degree'] },
-    { year: '1993', place: 'SAN JOSE, CA', desc: ['NVIDIA founded in', 'a Denny’s booth'] },
+    { year: '1993', place: 'SAN JOSE, CA', desc: ['NVIDIA planned in', 'a Denny’s booth'] },
     { year: '2025', place: '$5 TRILLION', desc: ['First company ever', 'to reach that value'] }
   ];
   STOPS.forEach(function (s) { s.x = X(s.lon); s.y = Y(s.lat); });
@@ -200,7 +200,7 @@
       // ---- title
       ctx.textAlign = 'left';
       type(ctx, 600, 18, 4); ctx.fillStyle = GREEN; ctx.fillText('THE JOURNEY', 32, 34);
-      type(ctx, 900, 34, -0.5); ctx.fillStyle = WHITE; ctx.fillText('Jensen Huang, 1963 – 2025', 32, 76);
+      type(ctx, 900, 34, -0.5); ctx.fillStyle = WHITE; ctx.fillText('Jensen Huang, from 1963', 32, 76);
 
       // ---- map
       ctx.fillStyle = 'rgba(255,255,255,0.34)';

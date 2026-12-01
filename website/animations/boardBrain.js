@@ -75,7 +75,7 @@
     { ox: 0, title: 'FLY BRAIN', sub: 'taste circuit', hub: ['DECIDES'], neg: PURPLE,
       ins: [['SWEET'], ['BITTER'], ['HUNGER']], outs: ['EAT', 'REJECT'], tags: ['NOT HUNGRY', 'HUNGRY'] },
     { ox: 640, title: 'THE BOARD', sub: 'November 2026', hub: ['BOARD', 'DECIDES'], neg: RED,
-      ins: [['RECORD', 'PROFITS'], ['SCANDAL'], ['GOVERNMENT', 'PRESSURE']], outs: ['KEEP CEO', 'REMOVE CEO'], tags: ['NOV 12', 'NOV 23'] }
+      ins: [['RECORD', 'PROFITS'], ['SCANDAL'], ['GOVERNMENT', 'PRESSURE']], outs: ['KEEP CEO', 'CEO OUT'], tags: ['NOV 12', 'NOV 23'] }
   ];
 
   Art.boardBrain = function (el) {

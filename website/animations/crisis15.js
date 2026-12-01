@@ -1,6 +1,6 @@
 /* crisis15 — "In 15 days NVIDIA lost its CEO and took him back", for the light deck theme.
  * The calendar ticks from Nov 8 to Nov 23; under it the share price draws on the same day columns;
- * an empty chair counts the days without a CEO; each key day stamps a newswire slip.
+ * an empty chair counts the days without Huang as CEO (Colette Kress was interim CEO); each key day stamps a newswire slip.
  * Real figures: -14% during the day and -4.3% at the close on Nov 12, low $125.53 on Nov 20, +31% on Nov 23.
  * The daily prices in between are NOT real: they only give the line a shape, and the frame says so.
  * Plays once (~14.5 s) and holds.
@@ -116,10 +116,10 @@
         var jacket = back ? smooth(since(23) / 0.6) : upto >= 12 ? 1 - smooth(since(12) / 0.5) : 1;
         chair(X0 + (pos - 8) * PITCH + TW / 2, back ? C.green : gone ? C.red : C.ink, jacket);
       }
-      if (gone) T('DAY ' + (upto - 11) + ' WITHOUT A CEO', X0 + (pos - 8) * PITCH + TW / 2 + 62, BAR_Y - 36, '900 34px ' + BLACK, C.red);
+      if (gone) T('DAY ' + (upto - 11) + ' WITHOUT HUANG', X0 + (pos - 8) * PITCH + TW / 2 + 62, BAR_Y - 36, '900 34px ' + BLACK, C.red);
       if (back) {
         ctx.globalAlpha = smooth(since(23) / 0.5);
-        T('11 days without a CEO', x12, BAR_Y - 22, '900 34px ' + BLACK, C.red);
+        T('11 days without Huang as CEO', x12, BAR_Y - 22, '900 34px ' + BLACK, C.red);
         T('He’s back.', cx(23) - 84, BAR_Y - 62, '900 34px ' + BLACK, C.green, 'right');
         ctx.globalAlpha = 1;
       }

@@ -120,7 +120,7 @@ const section = (t) => results.push(`\n${t}`);
     }
     check("2 presenter slides are hidden", hiddenCount === 2, `${hiddenCount}`);
     check("No placeholder text left", placeholders === 0);
-    check("Entrance/click animations on content slides", timing >= 12, `${timing} slides`);
+    check("Entrance/click animations on remaining text slides", timing >= 6, `${timing} slides`);
     const local = [...new Set(links.filter((u) => !/^https?:/.test(u)))];
     const broken = local.filter((u) => !fs.existsSync(path.join(ROOT, "presentation", decodeURI(u).split("?")[0])));
     check(`Deck's offline buttons point at real files (${local.length} links)`, local.length >= 3 && broken.length === 0, broken.join(", "));
