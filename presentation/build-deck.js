@@ -91,11 +91,13 @@ function beats(s, items, { y0 = 2.1, gap = 1.12, leadW = 2.6, leadSize = 30, tex
     s.addText(txt, T({ x: M + leadW + 0.2, y: y + 0.05, w: W - 2 * M - leadW - 0.2, h: gap - 0.2, fontFace: F.body, fontSize: textSize, color: s._dark ? C.nightText : C.text, valign: "top", objectName: nm(kind, b) }));
   });
 }
-function strip(s, file, alt, text) { // animation slightly smaller + caption in its own strip, so nothing covers baked-in labels
-  const ih = H - 1.0, iw = ih * 16 / 9;
+function strip(s, file, alt, text, { band = 1.0, size = 22 } = {}) { // animation slightly smaller + text in its own strip, so nothing covers baked-in labels
+  const ih = H - band, iw = ih * 16 / 9;
   s.addImage({ path: file, x: (W - iw) / 2, y: 0, w: iw, h: ih, altText: alt, objectName: nm("static") });
-  s.addText(text, T({ x: M, y: H - 0.88, w: W - 2 * M, h: 0.75, fontFace: F.title, fontSize: 22, color: "FFFFFF", align: "center", valign: "middle", objectName: nm("static") }));
+  s.addText(text, T({ x: M, y: ih + 0.08, w: W - 2 * M, h: band - 0.16, fontFace: F.title, fontSize: size, color: "FFFFFF", align: "center", valign: "middle", objectName: nm("static") }));
+  return { iw, ih, x0: (W - iw) / 2 };
 }
+const facts = (s, file, alt, text) => strip(s, file, alt, text, { band: 1.3, size: 19 });
 function launch(s, file, alt, text, label, url) { // screenshot of a live activity + its own caption strip + button
   const ih = H - 1.0, iw = ih * 16 / 9;
   s.addImage({ path: file, x: (W - iw) / 2, y: 0, w: iw, h: ih, altText: alt, objectName: nm("static") });
@@ -117,9 +119,10 @@ pres.addSection({ title: "Opening" });
 // 1 · Title
 {
   const s = slide("Opening", "DARK");
-  hero(s, photo("flybrain-panel.jpg"), { x: W - 5.85, y: 0, w: 5.85, h: H }, { alt: "A fruit-fly brain: thousands of neurons" });
+  if (fs.existsSync(media("titleBg.gif"))) full(s, media("titleBg.gif"), "Background animation: a fruit-fly brain pulsing, with a faint share-price line");
+  else hero(s, photo("flybrain-panel.jpg"), { x: W - 5.85, y: 0, w: 5.85, h: H }, { alt: "A fruit-fly brain: thousands of neurons" });
   s.addText("Class presentation · December 2026", T({ x: M, y: 1.4, w: 6.5, h: 0.4, fontFace: F.title, fontSize: 16, color: C.yellow, objectName: nm("static") }));
-  s.addText("NVIDIA, Jensen Huang and a fruit fly", T({ x: M, y: 1.9, w: 6.6, h: 2.6, fontFace: F.black, fontSize: 50, color: "FFFFFF", valign: "top", objectName: nm("static") }));
+  s.addText("NVIDIA, Jensen Huang and a fruit fly", T({ x: M, y: 1.9, w: 6.0, h: 2.6, fontFace: F.black, fontSize: 48, color: "FFFFFF", valign: "top", objectName: nm("static") }));
   s.addText("How the world's most valuable chip company lost its boss, got him back, and what a fly's brain has to do with it.", T({ x: M, y: 4.7, w: 6.4, h: 1.3, fontFace: F.light, fontSize: 22, color: "C9CCD1", valign: "top", objectName: nm("static") }));
   s.addText("That's a real fly brain on the right: 139,255 neurons.", T({ x: W - 5.6, y: H - 0.55, w: 5.3, h: 0.35, fontFace: F.body, fontSize: 13, color: C.lime, objectName: nm("static") }));
   s.addNotes("Hook: 'NVIDIA makes the chips almost all AI runs on. In November its CEO resigned, and 11 days later he was back. By the end you'll know why, and why that picture of a fruit-fly brain helps explain it.' (≈30 s)");
@@ -128,17 +131,19 @@ pres.addSection({ title: "Opening" });
 // 2 · Quick vote
 const VOTE_Q = "A government should be allowed to help choose who runs a company like NVIDIA.";
 {
-  const s = slide("Opening", "LIGHT", { act: "Quick vote before we start" });
+  const s = slide("Opening", "LIGHT");
+  if (fs.existsSync(media("voteBg.gif"))) full(s, media("voteBg.gif"), "Background animation: a marker drifting between a government dome and a computer chip");
+  s.addText("Quick vote before we start", T({ x: M, y: 0.45, w: 7, h: 0.35, fontFace: F.title, fontSize: 16, color: C.green, objectName: nm("static") }));
   s.addText("Hands up if you agree:", T({ x: M, y: 1.2, w: 10, h: 0.6, fontFace: F.light, fontSize: 28, color: C.dim, objectName: nm("static") }));
   s.addText(VOTE_Q, T({ x: M, y: 1.9, w: 11.2, h: 2.6, fontFace: F.black, fontSize: 44, color: C.ink, valign: "top", objectName: nm("anim", nb()) }));
-  line(s, "We'll count now and ask again at the very end.", { y: 5.0, fontSize: 24 });
+  line(s, "This really happened at NVIDIA last month. By the end you'll know how. We'll count now and ask again at the very end.", { y: 4.7, h: 1.0, fontSize: 22 });
   s.addNotes("Read the statement. Hands up if you agree; count roughly and write the number on the board. Gut feeling, no right answer. We'll repeat this exact vote at the end. (≈1 min)");
 }
 
 // 3 · Cold open
 {
   const s = slide("Opening", "BLEED");
-  full(s, media("stockStory.gif"), "Animation: NVIDIA's share price rises to a record, crashes, then spikes (stylised)");
+  facts(s, media("stockStory.gif"), "Animation: NVIDIA's share price rises to a record, crashes, then spikes (stylised)", "NVIDIA's share price, Oct 2025 to Nov 2026 (stylised). The first company ever worth $5 trillion, then a crash when its CEO resigned, and a 31% jump when he came back.");
   s.addNotes("Say nothing for a few seconds while the line draws. Then: 'This is NVIDIA's share price over one year. First company ever worth five trillion dollars. Then November: the CEO resigns, the stock crashes. He comes back and it jumps 31% in a day.' (≈1 min)");
 }
 
@@ -149,17 +154,17 @@ divider("Act 1 · The man", 1, "The man in the leather jacket", "Who is Jensen H
 // 5 · Journey (approved)
 {
   const s = slide("Act 1 · The man", "BLEED");
-  full(s, media("journey.gif"), "Animated map of Jensen Huang's route: Tainan, Kentucky, Oregon, San Jose");
-  const px = W * 0.65;
-  hero(s, photo("jensen-tall.jpg"), { x: px, y: 0, w: W - px, h: H }, { alt: "Jensen Huang, April 2026" });
-  s.addText("Photo: A. Eidesvik, CC BY 4.0", T({ x: px + 0.15, y: H - 0.35, w: 3.5, h: 0.25, fontFace: F.body, fontSize: 9, color: "FFFFFF", objectName: nm("static") }));
+  const g = facts(s, media("journey.gif"), "Animated map of Jensen Huang's route: Tainan, Kentucky, Oregon, San Jose", "Born in Taiwan in 1963, sent to a Kentucky boarding school at 9, a dishwasher at Denny's as a teen. He co-founded NVIDIA at 30 and ran it for 33 years.");
+  const px = g.x0 + g.iw * 0.65;
+  hero(s, photo("jensen-tall.jpg"), { x: px, y: 0, w: g.x0 + g.iw - px, h: g.ih }, { alt: "Jensen Huang, April 2026" });
+  s.addText("Photo: A. Eidesvik, CC BY 4.0", T({ x: px + 0.12, y: g.ih - 0.32, w: 3.5, h: 0.25, fontFace: F.body, fontSize: 9, color: "FFFFFF", objectName: nm("static") }));
   s.addNotes("Born 1963 in Tainan, Taiwan. At about nine he was sent to the US and ended up at a strict boarding school in rural Kentucky. Washed dishes at Denny's as a teen. Engineering at Oregon State, then Stanford. In 1993, at 30, he co-founded NVIDIA, planned over meals at a Denny's in San Jose, and ran it for 33 years. (≈2 min)");
 }
 
 // 6 · The bets (click reveals)
 if (fs.existsSync(media("bets.gif"))) {
   const s = slide("Act 1 · The man", "BLEED");
-  full(s, media("bets.gif"), "Animation: NVIDIA's pulse nearly flatlines in the 1990s, then grows with each bet: CUDA 2006, AlexNet 2012, ChatGPT 2022");
+  facts(s, media("bets.gif"), "Animation: NVIDIA's pulse nearly flatlines in the 1990s, then grows with each bet: CUDA 2006, AlexNet 2012, ChatGPT 2022", "Why it matters: in 2006 he bet NVIDIA on GPUs that could do any maths. Sixteen years later, ChatGPT made them the most wanted chips on Earth.");
   s.addNotes("The company's pulse. In the 1990s its first chip flopped and Huang says it was '30 days from going out of business'. Then the bets: CUDA in 2006 (investors called it a waste), AlexNet in 2012 (a breakthrough AI trained on two NVIDIA gaming cards), ChatGPT in 2022. Sixteen years from the bet to the boom. He also runs NVIDIA very personally, about 60 people report to him: key-person risk. Remember it for Act 4. (≈2 min)");
 } else {
   const s = slide("Act 1 · The man", "LIGHT", { act: "Act 1 · The man", source: "NVIDIA history; interviews with Jensen Huang; Krizhevsky et al. (2012)" });
@@ -208,14 +213,14 @@ divider("Act 2 · The machine", 2, "The machine", "How did NVIDIA get so big?", 
 // 10 · $5 trillion (approved)
 {
   const s = slide("Act 2 · The machine", "BLEED");
-  full(s, media("trillionScale.gif"), "Animation: a stack of $100 bills worth $5 trillion rising past the space station");
+  facts(s, media("trillionScale.gif"), "Animation: a stack of $100 bills worth $5 trillion rising past the space station", "On Oct 29, 2025 NVIDIA became the first company ever worth $5 trillion: more than the whole yearly economy of Germany or Japan.");
   s.addNotes("October 29, 2025: NVIDIA became the first company ever worth five trillion dollars. As a stack of $100 bills that's about 5,460 km, 13 times higher than the space station. Counting it at a dollar a second would take about 158,000 years. (≈1 min)");
 }
 
 // 11 · The money (chart hero)
 if (fs.existsSync(media("money.gif"))) {
   const s = slide("Act 2 · The machine", "BLEED");
-  full(s, media("money.gif"), "Animation: a counter of more than $1 billion a day beside yearly revenue stacks growing from $27B to $215.9B");
+  facts(s, media("money.gif"), "Animation: a counter of more than $1 billion a day beside yearly revenue stacks growing from $27B to $215.9B", "More than $1 billion every day of the quarter, and yearly sales up 8 times in three years. Almost all of it comes from data centres: warehouses full of AI computers.");
   s.addNotes("Last quarter: $115.8 billion, up 103%, more than a billion dollars every day. Yearly revenue grew from $27 billion in fiscal 2023 to almost $216 billion in fiscal 2026, eight times in three years. (≈1 min)");
 } else {
   const s = slide("Act 2 · The machine", "LIGHT", { act: "Act 2 · The machine", source: "NVIDIA annual results FY2023–FY2026; Q3 FY2027 results (Nov 17 2026)" });
@@ -236,7 +241,7 @@ if (fs.existsSync(media("money.gif"))) {
 // 12 · Risks (click reveals)
 if (fs.existsSync(media("risks.gif"))) {
   const s = slide("Act 2 · The machine", "BLEED");
-  full(s, media("risks.gif"), "Animation: two risks, money going in a loop between NVIDIA and its customers, and China behind a 25% toll gate");
+  facts(s, media("risks.gif"), "Animation: two risks, money going in a loop between NVIDIA and its customers, and China behind a 25% toll gate", "Why is that risky? If NVIDIA hands you money to buy NVIDIA chips, are those sales real? And China, the second-biggest economy, is now almost closed to its best chips.");
   s.addNotes("Risk 1, circular money: NVIDIA invests in its own customers ($100B plan with OpenAI, later reported stalled; $5B in Intel; $20B Groq deal), and they buy NVIDIA chips. Critics ask how real the demand is. Risk 2, China: the US treats top AI chips like weapons; H200 sales were allowed in Dec 2025 with a 25% cut for the US government, China pushed back, and NVIDIA now expects $0 from Chinese data centres. Keep China in mind for Act 4. (≈1.5 min)");
 } else {
   const s = slide("Act 2 · The machine", "LIGHT", { act: "Act 2 · The machine", source: "Company announcements Sept–Dec 2025; US export rules; NVIDIA outlook Nov 2026" });
@@ -256,8 +261,16 @@ divider("Act 3 · The brain", 3, "The brain", "How does anything make a decision
 // 14 · Fly zoom
 {
   const s = slide("Act 3 · The brain", "BLEED", { source: "FlyWire Consortium, Nature (Oct 2024)" });
-  full(s, media("flyZoom.gif"), "Animation: zooming from a fruit fly into its brain and one firing neuron");
+  facts(s, media("flyZoom.gif"), "Animation: zooming from a fruit fly into its brain and one firing neuron", "In 2024 scientists mapped all 139,255 neurons of a fruit fly and their ~50 million connections. AI traced them through 21 million microscope images.");
   s.addNotes("In 2024 scientists finished a map of every neuron in a fruit-fly brain: 139,255 neurons and about 50 million connections. They needed AI to trace them through 21 million microscope images, the same kind of AI NVIDIA's chips run. And the brain does all this on almost no energy: yours runs on about 20 watts, one AI server rack needs over 100,000. (≈1.5 min)");
+}
+
+// 14b · Why a fly? (bridge between the fly and NVIDIA)
+{
+  const s = slide("Act 3 · The brain", "BLEED"); // act label and source are baked into the animation
+  const g = media("whyfly.gif");
+  full(s, g, "Why a fly: AI copies brains and runs on NVIDIA GPUs; brains are maths; cutting one key wire leaves a slower backup, like NVIDIA after Huang left");
+  s.addNotes("Why a fly in a talk about NVIDIA? Three links. One: AI 'neural networks' are loosely modelled on neurons like these, and they run on NVIDIA GPUs, the bet Huang made in 2006. Two: turning 21 million microscope images into a map of 139,255 neurons took AI, the kind of maths GPUs do. Three: the fly has one express wire for escape, the Giant Fiber; cut it and a slower backup takes over. NVIDIA lost its express wire on Nov 12 when Huang left, and the interim CEO kept it running as the backup. And a brain does all this on 20 watts; one AI rack needs over 100,000. (≈1.5 min)");
 }
 
 // 15 · Fly decides
@@ -271,7 +284,7 @@ divider("Act 3 · The brain", 3, "The brain", "How does anything make a decision
 {
   // launch slide: the real activity full-screen, one line, one button (same pattern as slides 19 and 20)
   const s = slide("Act 3 · The brain", "BLEED");
-  launch(s, media("lab-screenshot.png"), "The fly-brain lab: the class votes, runs the fly, and sees inside its brain", "Your turn: 5 experiments. Vote, run the fly, see why.", "Open the fly lab", LOCAL + "fly-brain-lab/index.html");
+  launch(s, media("lab-screenshot.png"), "The fly-brain lab: the class votes, runs the fly, and sees inside its brain", "Your turn: 5 experiments. Watch number 5: cutting the fly's express wire is NVIDIA's crisis in miniature.", "Open the fly lab", LOCAL + "fly-brain-lab/index.html");
   s.addNotes("Click the button: the lab opens from the project folder, no internet needed. Experiments 1–5; spend extra time on 3, the starving fly. It explains Act 4. (≈5 min)");
 }
 
@@ -279,11 +292,18 @@ divider("Act 3 · The brain", 3, "The brain", "How does anything make a decision
 pres.addSection({ title: "Act 4 · The crisis" });
 divider("Act 4 · The crisis", 4, "Then, November 2026", "What happened, and was it right?", "actDivider-III.gif", "FF6B5E").addNotes("Pause. 'And then came November.'");
 
+// 19 · Trade the crisis
+{
+  const s = slide("Act 4 · The crisis", "BLEED");
+  launch(s, media("trade-screenshot.png"), "Trade the crisis: four teams bet on how the stock reacted to real headlines", "Game: 4 teams, 6 real headlines. Buy, sell or hold?", "Start the game", LOCAL + "trade-the-crisis/index.html");
+  s.addNotes("Four teams by rows. It's Nov 11 and a share costs about $174. For each headline: buy, sell or hold, and how many shares (1 to 3). After the game, remind them of the stock line from the start of the talk: it's the answer key. (≈4 min)");
+}
+
 // 18 · 15 days (click reveals)
 if (fs.existsSync(media("crisis15.gif"))) {
   const s = slide("Act 4 · The crisis", "BLEED");
-  full(s, media("crisis15.gif"), "Animation: a calendar of Nov 8–23 2026 with NVIDIA's share price, newswire headlines and an empty chair for the 11 days without a CEO");
-  s.addNotes("The calendar ticks from Nov 8 to Nov 23. Nov 8: Huang apologises publicly; reports allege a link to a Chinese intelligence asset, not proven. Nov 12: he resigns, the stock falls 14% during the day. Nov 17: the board says no return. Nov 20: the low, $125.53. Nov 23: reinstated after 'input from senior levels of the US government', +31% in one day. The line between the labelled points is illustrative. No speculation about anyone's private life. (≈2 min)");
+  facts(s, media("crisis15.gif"), "Animation: a calendar of Nov 8–23 2026 with NVIDIA's share price, newswire headlines and an empty chair for the 11 days without a CEO", "The board (the group that hires and fires a CEO) let him go, then brought him back. Fly lesson 1, the person: NVIDIA lost its 'express wire' and ran on a backup. The allegations are unproven.");
+  s.addNotes("Callback to lab experiment 5: NVIDIA lost its express wire (Huang) and kept running on a slower backup (interim CEO Colette Kress), just like the fly. The calendar ticks from Nov 8 to Nov 23. Nov 8: Huang apologises publicly; reports allege a link to a Chinese intelligence asset, not proven. Nov 12: he resigns, the stock falls 14% during the day. Nov 17: the board says no return. Nov 20: the low, $125.53. Nov 23: reinstated after 'input from senior levels of the US government', +31% in one day. The line between the labelled points is illustrative. No speculation about anyone's private life. (≈2 min)");
 } else {
   const s = slide("Act 4 · The crisis", "LIGHT", { act: "Act 4 · The crisis", source: "NVIDIA releases Nov 12 & 23 2026; New York Times, CNBC, Reuters reporting" });
   title(s, "In 15 days NVIDIA lost its CEO and took him back.");
@@ -319,24 +339,17 @@ if (fs.existsSync(media("crisis15.gif"))) {
   s.addNotes("Click through. Stick to the facts: the intelligence claim is an allegation and an investigation is ongoing. No speculation about anyone's private life. (≈2 min)");
 }
 
-// 19 · Trade the crisis
-{
-  const s = slide("Act 4 · The crisis", "BLEED");
-  launch(s, media("trade-screenshot.png"), "Trade the crisis: four teams bet on how the stock reacted to real headlines", "Game: 4 teams, 6 real headlines. Buy, sell or hold?", "Start the game", LOCAL + "trade-the-crisis/index.html");
-  s.addNotes("Four teams by rows. For each headline: buy, sell or hold, plus a bet. After the game, remind them of the stock line from the start of the talk: it's the answer key. (≈4 min)");
-}
-
 // 20 · Flip the decision (circuit version, approved)
 {
   const s = slide("Act 4 · The crisis", "BLEED");
-  launch(s, media("boardBrain.gif"), "Animation: the board's decision flips when one extra signal is added, like the starving fly", "The board flipped like the starving fly. Now you try.", "Flip it yourself", LOCAL + "board-brain/index.html?preset=nov12");
+  launch(s, media("boardBrain.gif"), "Animation: the board's decision flips when one extra signal is added, like the starving fly", "Fly lesson 2, the decision: one new signal changed the board's choice, as hunger changes the fly's. You try.", "Flip it yourself", LOCAL + "board-brain/nov12.html");
   s.addNotes("Experiment 3 again. The starving fly ate bitter food because hunger turned the 'yuck' down. At first the scandal won: he resigned, and on Nov 17 the board said he would not return. Then a new signal arrived, pressure from senior government officials, and the same board made the opposite decision. Click 'Flip it yourself' and let the class switch government pressure on and off. (≈2 min)");
 }
 
 // 21 · Ethics (click reveals)
 if (fs.existsSync(media("questions.gif"))) {
   const s = slide("Act 4 · The crisis", "BLEED");
-  full(s, media("questions.gif"), "Animation: four open questions appear one by one, with a keyhole, stacked boxes, a bending ruler and broken chain links");
+  facts(s, media("questions.gif"), "Animation: four open questions appear one by one, with a keyhole, stacked boxes, a bending ruler and broken chain links", "Each question has a strong case on both sides. Pick one and argue it with your neighbour for 30 seconds.");
   s.addNotes("Ask, don't answer; let each card sit while you talk. Private or everyone's business: an affair is private, but the boss of a strategic company allegedly close to a foreign intelligence asset? Power at work: Reuters reported a relationship with an employee; why do companies restrict boss–staff relationships? Do rules bend for giants: the US took a 25% cut of chip sales to China and a linked company, Megaspeed, was blacklisted. Can the board be trusted: Nov 17 'no intention to reinstate', Nov 23 reinstated; investors have sued. Present both sides; allegations are not proven. (≈3 min)");
 } else {
   const s = slide("Act 4 · The crisis", "LIGHT", { act: "Was it right?", source: "NYT, Reuters, CNBC reporting; US Commerce/DOJ statement (Nov 17 2026)" });
@@ -377,7 +390,7 @@ if (fs.existsSync(media("questions.gif"))) {
 // 24 · Takeaways (click reveals)
 if (fs.existsSync(media("takeaways.gif"))) {
   const s = slide("Act 4 · The crisis", "BLEED");
-  full(s, media("takeaways.gif"), "Animation: the fly lands on three pictures: the GPU race, the fly brain versus the board, and the stock crash");
+  facts(s, media("takeaways.gif"), "Animation: the fly lands on three pictures: the GPU race, the fly brain versus the board, and the stock crash", "The story isn't over: Huang is due to answer Congress's questions this week about the alleged China links and the board's U-turn.");
   s.addNotes("Three things to take home: the machine (GPUs do thousands of sums at once), the brain (add one signal and a decision can flip), the power (one company can hinge on one person, and on governments). Hearings are Dec 1–3 2026; update if the news changed. (≈1.5 min)");
 } else {
   const s = slide("Act 4 · The crisis", "LIGHT", { act: "To remember", source: "Hearings: Dec 1–3 2026. Stock ≈ $151 (Nov 30), about 38% below its peak." });
@@ -402,7 +415,7 @@ if (fs.existsSync(media("takeaways.gif"))) {
   s.addText("Phones and iPads out", T({ x: M, y: 1.1, w: 7.6, h: 1.8, fontFace: F.black, fontSize: 56, color: "FFFFFF", valign: "top", objectName: nm("static") }));
   line(s, "10 questions, 20 seconds each. Faster answers score more.", { y: 3.05, w: 7.4, h: 0.9, fontSize: 24 });
   s.addText(ONLINE.replace("https://", "") + "quiz/", T({ x: M, y: 4.2, w: 7.6, h: 0.5, fontFace: F.title, fontSize: 18, color: C.lime, objectName: nm("static") }));
-  button(s, "Start the quiz on screen", LOCAL + "quiz/index.html?stage", { y: 5.0, w: 4.4 });
+  button(s, "Start the quiz on screen", LOCAL + "quiz/stage.html", { y: 5.0, w: 4.4 });
   quizSlide = s;
   s.addNotes("Students scan the QR code (the site must be online). On the projector, click 'Start the quiz on screen' and press Space to step through. Then: 'Thank you, questions?' (≈4 min)");
 }
@@ -421,9 +434,9 @@ pres.addSection({ title: "Presenter only" });
     T({ x: M, y: 1.1, w: W - 2 * M, h: 5.8, fontFace: F.body, fontSize: 14, color: C.text, valign: "top", objectName: nm("static") }));
 }
 {
-  const s = slide("Presenter only", "LIGHT", { act: "For the presenter (hidden) · running order, about 39 minutes" });
+  const s = slide("Presenter only", "LIGHT", { act: "For the presenter (hidden) · running order, about 40 minutes" });
   hidden.add(slideNo);
-  const rows = [["1–3", "Title, quick vote, stock cold open", "2.5"], ["4–7", "Act 1: journey, the bets, quiz 1", "6"], ["8–12", "Act 2: GPUs, $5 trillion, money, risks", "5.5"], ["13–16", "Act 3: fly zoom, fly decides, the lab", "8"], ["17–20", "Act 4: 15 days, trading game, flip the decision", "9"], ["21–25", "Ethics, quiz 2, big vote, takeaways, phone quiz", "8"]];
+  const rows = [["1–3", "Title, quick vote, stock cold open", "2.5"], ["4–7", "Act 1: journey, the bets, quiz 1", "6"], ["8–12", "Act 2: GPUs, $5 trillion, money, risks", "5.5"], ["13–17", "Act 3: fly zoom, why a fly, fly decides, the lab", "9.5"], ["18–21", "Act 4: 15 days, trading game, flip the decision", "9"], ["22–26", "Ethics, quiz 2, big vote, takeaways, phone quiz", "8"]];
   rows.forEach(([a, b2, c], i) => {
     const y = 1.2 + i * 0.75;
     s.addText(a, T({ x: M, y, w: 1.4, h: 0.6, fontFace: F.black, fontSize: 20, color: C.green, objectName: nm("static") }));

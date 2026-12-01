@@ -18,7 +18,7 @@
   var TAU = { 8: 1.2, 9: 2.9, 10: 3.4, 11: 3.9, 12: 4.4, 13: 6.5, 14: 6.9, 15: 7.25, 16: 7.7, 17: 8.2, 18: 9.9, 19: 10.4, 20: 10.9, 21: 12.0, 22: 12.35, 23: 12.8 };
   var PX = { 9: 206, 10: 203, 11: 190, 12: 181.8, 13: 171, 16: 160, 17: 146, 18: 139, 19: 131, 20: 127, 23: 166.4 }, TRADING = [9, 10, 11, 12, 13, 16, 17, 18, 19, 20, 23];
   var SLIPS = [
-    [8, 108, -1.1, C.ink, 'HUANG APOLOGISES', 'Public apology for being unfaithful. Reports of a link to Chinese intelligence: alleged, not proven.'],
+    [8, 108, -1.1, C.ink, 'HUANG APOLOGISES', 'Publicly, over his private life. Reports of a link to Chinese intelligence: alleged, not proven.'],
     [12, 548, 0.9, C.red, 'CEO RESIGNS', 'Finance chief Colette Kress takes over.'],
     [17, 988, -0.7, C.red, 'BOARD: NO RETURN', '“No intention” of bringing him back.'],
     [23, 1428, 1.0, C.green, 'REINSTATED', 'After “input from senior levels of the United States government.”']

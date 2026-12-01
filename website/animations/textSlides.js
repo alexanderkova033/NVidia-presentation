@@ -3,6 +3,7 @@
  *   Art.money      slide 11  one day at NVIDIA, and four years of revenue as growing stacks
  *   Art.risks      slide 12  money that goes in circles, and China
  *   Art.questions  slide 21  four open questions, revealed one at a time
+ *   Art.whyfly     bridge    why a fly: three links between the fly and NVIDIA
  * All text is baked in. Figures and wording come from the deck's fact sheet; nothing here is measured or looked up.
  * API: window.Art.<name>(el) -> { start(), stop(), renderAt(t) }
  */
@@ -168,7 +169,7 @@
     K.head('Act 2 · The machine', 'Last quarter NVIDIA took in $115.8 billion. That’s more than a billion dollars a day.');
     // one day at NVIDIA: the hand goes round once, and the counter passes a billion before the day is over
     K.card(108, 300, 640, 640, C.green);
-    K.T('ONE DAY AT NVIDIA', 148, 362, '700 24px ' + SEMI, C.dim);
+    K.T('A TYPICAL DAY LAST QUARTER', 148, 362, '700 24px ' + SEMI, C.dim);
     var day = 0.85 * smooth((t - 0.8) / 8.4), cx = 428, cy = 560, r = 128, ang = -Math.PI / 2 + Math.PI * 2 * day;
     ctx.strokeStyle = C.tile; ctx.lineWidth = 22; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke();
     if (day > 0.002) { ctx.strokeStyle = C.green; ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI / 2, ang); ctx.stroke(); }
@@ -176,7 +177,7 @@
     ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(cx, cy, 9, 0, 7); ctx.fill();
     K.T('midnight', cx, cy - r - 26, '600 20px ' + SEMI, C.dim, 'center');
     K.T('+$' + fmt(1e9 * day / 0.85), 428, 790, '900 60px ' + BLACK, C.green, 'center');
-    K.T('taken in since midnight, and counting', 428, 834, '400 26px ' + BODY, C.text, 'center');
+    K.T('taken in as the day goes by', 428, 834, '400 26px ' + BODY, C.text, 'center');
     K.T('more than $1 billion, every day of the quarter', 428, 896, '400 22px ' + BODY, C.dim, 'center');
     // four years as stacks: one slab = $5 billion
     var DATA = [['FY2023', 27.0, 0.6, 1.6], ['FY2024', 60.9, 1.8, 3.0], ['FY2025', 130.5, 3.2, 4.8], ['FY2026', 215.9, 5.0, 7.2]], BASE = 900, X0 = 900, PITCH = 232, SW = 168;
@@ -232,8 +233,9 @@
       ctx.restore();
     });
     ctx.globalAlpha = smooth((t - 2.2) / 0.4); K.T('NVIDIA invests in them', 530, 376, '600 27px ' + SEMI, C.gold, 'center');
-    ctx.globalAlpha = smooth((t - 4.4) / 0.4); K.T('they buy NVIDIA chips', 530, 846, '600 27px ' + SEMI, C.ink, 'center');
+    ctx.globalAlpha = smooth((t - 4.4) / 0.4); K.T('they buy NVIDIA chips', 530, 832, '600 27px ' + SEMI, C.ink, 'center');
     ctx.globalAlpha = smooth((t - 4.9) / 0.6); K.T('?', 530, 650, '900 150px ' + BLACK, '#CFCBC3', 'center');
+    K.T('If NVIDIA hands you money to buy NVIDIA chips, are those sales real?', 523, 872, 'italic 600 23px ' + SEMI, C.text, 'center');
     ctx.globalAlpha = 1;
     if (t > 4.6 && t < 12.2) {                       // one coin going round and round, fading out before the hold
       ctx.globalAlpha = clamp((12.2 - t) / 0.5);
@@ -242,12 +244,12 @@
       ctx.strokeStyle = C.white; ctx.lineWidth = 3; ctx.stroke(); K.T('$', q[0], q[1] + 8, '900 22px ' + BLACK, C.white, 'center');
       ctx.globalAlpha = 1;
     }
-    [['$100B', 'OpenAI plan', 'reported stalled', 2.6], ['$5B', 'in Intel', '', 3.0], ['$20B', 'Groq deal', '', 3.4]].forEach(function (d, k) {
+    [['$100B', 'OpenAI plan', '(later paused)', 2.6], ['$5B', 'in Intel', '', 3.0], ['$20B', 'Groq deal', '(an AI-chip start-up)', 3.4]].forEach(function (d, k) {
       K.appear(smooth((t - d[3]) / 0.4), function () {
         var x = 152 + k * 262;
-        K.T(d[0], x, 906, '900 34px ' + BLACK, C.gold); ctx.font = '900 34px ' + BLACK; var w = ctx.measureText(d[0]).width;
-        K.T(d[1], x + w + 10, 906, '400 23px ' + BODY, C.text);
-        if (d[2]) K.T(d[2], x, 934, 'italic 400 20px ' + BODY, C.dim);
+        K.T(d[0], x, 912, '900 32px ' + BLACK, C.gold); ctx.font = '900 32px ' + BLACK; var w = ctx.measureText(d[0]).width;
+        K.T(d[1], x + w + 10, 912, '400 23px ' + BODY, C.text);
+        if (d[2]) K.T(d[2], x, 938, 'italic 400 20px ' + BODY, C.dim);
       });
     });
     // --- risk 2: China
@@ -287,7 +289,6 @@
         ctx.save(); ctx.globalAlpha = z; ctx.translate(1026, 868); ctx.scale(1.25 - 0.25 * z, 1.25 - 0.25 * z); K.T('$0', 0, 0, '900 130px ' + BLACK, C.red); ctx.restore();
         ctx.globalAlpha = smooth((t - 10.7) / 0.4); K.T('is what the outlook assumes', 1250, 824, '600 30px ' + SEMI, C.ink); K.T('from Chinese data centres', 1250, 862, '600 30px ' + SEMI, C.ink);
       }
-      ctx.globalAlpha = smooth((t - 11.4) / 0.5); K.T('New chip, Vera Rubin: 72 GPUs in one rack', 1768, 922, '400 21px ' + BODY, C.dim, 'right');
       ctx.globalAlpha = 1;
     }
     K.source('Company announcements Sept–Dec 2025; US export rules; NVIDIA outlook Nov 2026');
@@ -327,7 +328,7 @@
   Art.questions = make(12.5, function (ctx, K, t) {
     K.head('Was it right?', 'Four questions nobody has answered yet.');
     var Q = [
-      ['Private, or everyone’s business?', 'An affair is private. But if the boss of a strategic company is allegedly close to a suspected foreign intelligence asset, is it national security?', C.blue],
+      ['Is a CEO’s private life everyone’s business?', 'If the boss of a strategic company is allegedly close to a suspected foreign intelligence asset, is it national security?', C.blue],
       ['Power at work', 'Reuters reported a relationship with an NVIDIA employee. Why do companies restrict relationships between bosses and staff?', C.gold],
       ['Do rules bend for giants?', 'The US was to get a 25% cut of chip sales to China. Megaspeed, a company NVIDIA had already stopped selling to, was blacklisted by the US on Nov 23.', C.red],
       ['Can the board be trusted?', 'Nov 17: “no intention to reinstate.” Nov 23: reinstated. Investors have sued.', C.green]
@@ -348,5 +349,113 @@
     K.T('No right answers. What do you think?', 1812, 1000, '600 28px ' + SEMI, C.ink, 'right');
     ctx.globalAlpha = 1;
     K.source('NYT, Reuters, CNBC reporting; US Commerce/DOJ statement (Nov 17 2026); Commerce blacklist (Nov 23 2026)');
+  });
+  // ===================================================================== whyfly (bridge slide)
+  // "Why a fly? It's NVIDIA's story in miniature." Three cards, one at a time, then the power comparison.
+  Art.whyfly = make(11, function (ctx, K, t) {
+    K.T('Act 3 · The brain', 108, 88, '600 32px ' + SEMI, C.green);
+    K.T('Why a fly? It’s NVIDIA’s story in miniature.', 106, 158, '600 54px ' + SEMI, C.ink);
+    var X = [108, 688, 1268], W = 544, Y = 232, H = 660, COL = [C.green, C.blue, C.red], AT = [0.7, 3.2, 5.7];
+    function dot(x, y, r, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+    function seg(a, b, c, w) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+    function frame(n, title) {
+      var x = X[n];
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.11)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = 6; ctx.fillStyle = C.white; ctx.fillRect(x, Y, W, H); ctx.restore();
+      ctx.fillStyle = COL[n]; ctx.fillRect(x, Y, W, 10);
+      K.T(String(n + 1), x + 34, Y + 86, '900 60px ' + BLACK, COL[n]); K.T(title, x + 84, Y + 80, '900 40px ' + BLACK, COL[n]);
+    }
+    var BODIES = [
+      function (x, u) {                                // neurons -> a neural network -> a GPU
+        frame(0, 'AI copies brains');
+        var n = [[x + 70, Y + 190], [x + 130, Y + 150], [x + 150, Y + 240], [x + 92, Y + 288], [x + 190, Y + 196]];
+        [[0, 1], [1, 4], [0, 2], [2, 3], [2, 4], [0, 3]].forEach(function (e) { seg(n[e[0]], n[e[1]], '#B9CFA0', 3); });
+        n.forEach(function (p, i) { dot(p[0], p[1], 11 + (u < 2.4 ? 2.5 * Math.max(0, Math.sin(u * 5 - i)) : 0), C.green); });
+        K.T('neurons', x + 130, Y + 346, '600 22px ' + SEMI, C.dim, 'center');
+        var a = smooth((u - 0.5) / 0.5);
+        ctx.globalAlpha *= a;
+        var L = [[x + 300, [170, 230, 290]], [x + 370, [150, 210, 270, 330]], [x + 440, [200, 260]]];
+        L.forEach(function (l, i) { if (i < 2) l[1].forEach(function (p) { L[i + 1][1].forEach(function (q) { seg([l[0], Y + p], [L[i + 1][0], Y + q], C.rule, 2); }); }); });
+        L.forEach(function (l) { l[1].forEach(function (p) { dot(l[0], Y + p, 11, C.ink); }); });
+        K.T('neural network', x + 370, Y + 376, '600 22px ' + SEMI, C.dim, 'center');
+        seg([x + 214, Y + 226], [x + 262, Y + 226], C.ink, 5); K.arrowHead(x + 278, Y + 226, 0, C.ink, 20);
+        ctx.globalAlpha *= smooth((u - 1.0) / 0.5);
+        ctx.fillStyle = C.ink; ctx.beginPath(); ctx.roundRect(x + 206, Y + 422, 132, 92, 10); ctx.fill();
+        ctx.strokeStyle = C.ink; ctx.lineWidth = 5; ctx.beginPath(); for (var p = -2; p <= 2; p++) { ctx.moveTo(x + 272 + p * 24, Y + 422); ctx.lineTo(x + 272 + p * 24, Y + 407); ctx.moveTo(x + 272 + p * 24, Y + 514); ctx.lineTo(x + 272 + p * 24, Y + 529); } ctx.stroke();
+        K.T('GPU', x + 272, Y + 479, '900 30px ' + BLACK, C.white, 'center');
+        seg([x + 370, Y + 392], [x + 318, Y + 420], C.ink, 4);
+        K.wrap('AI “neural networks” are loosely modelled on neurons like these. They run on NVIDIA GPUs: Huang’s 2006 bet.', x + 34, Y + 572, W - 68, 31, '400 24px ' + BODY, C.text);
+      },
+      function (x, u) {                                // a wall of microscope images becomes a wiring map
+        frame(1, 'AI mapped it');
+        var shown = Math.floor(45 * clamp(u / 0.9));
+        for (var i = 0; i < 45; i++) {
+          var r = Math.floor(i / 9), c = i % 9;
+          ctx.fillStyle = i < shown ? ((r * 7 + c * 3) % 4 === 0 ? '#C9D9E8' : (r + c) % 2 ? '#DDE6EE' : '#EEF2F6') : '#F4F3F0';
+          ctx.fillRect(x + 40 + c * 52, Y + 130 + r * 34, 46, 28);
+        }
+        var a = smooth((u - 0.7) / 0.4), base = ctx.globalAlpha;
+        ctx.globalAlpha = base * a;
+        K.T('21 million', x + 272, Y + 356, '900 54px ' + BLACK, C.blue, 'center'); K.T('microscope images', x + 272, Y + 388, '600 24px ' + SEMI, C.text, 'center');
+        ctx.globalAlpha = base * smooth((u - 1.2) / 0.4);
+        seg([x + 272, Y + 404], [x + 272, Y + 430], C.ink, 5); K.arrowHead(x + 272, Y + 448, Math.PI / 2, C.ink, 20);
+        K.T('139,255', x + 272, Y + 506, '900 54px ' + BLACK, C.ink, 'center'); K.T('neurons mapped', x + 272, Y + 538, '600 24px ' + SEMI, C.text, 'center');
+        K.wrap('Turning the pictures into a wiring map took AI: the kind of maths GPUs do.', x + 34, Y + 590, W - 68, 31, '400 24px ' + BODY, C.text);
+        ctx.globalAlpha = base;
+      },
+      function (x, u) {                                // the express wire, cut; the backup carries on
+        frame(2, 'Cut the express wire');
+        var base = ctx.globalAlpha;
+        function pair(y, a, b, cutLabel, backLabel, v) {
+          var cut = smooth((v - 0.4) / 0.25), back = smooth((v - 0.7) / 0.5);
+          ctx.globalAlpha = base;
+          K.T(a, x + 40, y - 46, '600 22px ' + SEMI, C.dim); K.T(b, x + W - 40, y - 46, '600 22px ' + SEMI, C.dim, 'right');
+          dot(x + 60, y, 15, C.ink); dot(x + W - 60, y, 15, C.ink);
+          var gap = 40 * cut;
+          seg([x + 76, y], [x + 272 - gap, y], cut > 0.5 ? '#9A9A9A' : C.ink, 9); seg([x + 272 + gap, y], [x + W - 76, y], cut > 0.5 ? '#9A9A9A' : C.ink, 9);
+          if (cut > 0) {
+            ctx.globalAlpha = base * cut;
+            dot(x + 272, y, 30, C.red); ctx.strokeStyle = C.white; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(x + 258, y - 13); ctx.lineTo(x + 280, y + 6); ctx.moveTo(x + 286, y - 13); ctx.lineTo(x + 264, y + 6); ctx.stroke();
+            ctx.beginPath(); ctx.arc(x + 262, y + 12, 5, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(x + 282, y + 12, 5, 0, 7); ctx.stroke();
+            K.T(cutLabel, x + 272, y - 80, '900 24px ' + BLACK, C.red, 'center');
+          }
+          if (back > 0) {
+            ctx.globalAlpha = base;
+            ctx.strokeStyle = C.red; ctx.lineWidth = 5; ctx.setLineDash([3, 11]); ctx.beginPath();
+            for (var s = 0; s <= 40 * back; s++) {
+              var q = s / 40, w2 = 1 - q, px = w2 * w2 * w2 * (x + 70) + 3 * w2 * w2 * q * (x + 150) + 3 * w2 * q * q * (x + 394) + q * q * q * (x + W - 70), py = y + 14 + 3 * w2 * q * 82;
+              if (s) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+            }
+            ctx.stroke(); ctx.setLineDash([]);
+            ctx.globalAlpha = base * smooth((back - 0.6) / 0.4); K.T(backLabel, x + 272, y + 104, '600 22px ' + SEMI, C.red, 'center');
+          }
+          ctx.globalAlpha = base;
+        }
+        pair(Y + 220, 'shadow', 'escape', 'Giant Fiber', 'slower backup route', u);
+        pair(Y + 440, 'NVIDIA', 'keeps running', 'Nov 12: Huang out', 'interim CEO', u - 0.9);
+        if (u > 0.9) { ctx.globalAlpha = base * smooth((u - 0.9) / 0.4); K.T('THE PERSON', x + 40, Y + 360, '700 18px ' + SEMI, C.red); ctx.globalAlpha = base; }
+        K.wrap('One key wire. Cut it, and a slower backup takes over.', x + 34, Y + 590, W - 68, 31, '400 24px ' + BODY, C.text);
+      }
+    ];
+    X.forEach(function (x, n) {
+      var a = smooth((t - AT[n]) / 0.5);
+      if (a < 1) { ctx.globalAlpha = 1 - a; K.ghost(x, Y, W, H); K.T(String(n + 1), x + 34, Y + 86, '900 60px ' + BLACK, C.rule); ctx.globalAlpha = 1; }
+      K.appear(a, function () { BODIES[n](x, t - AT[n]); });
+      ctx.globalAlpha = 1;
+    });
+    // the power comparison: the brain is a tick, the rack is a bar that keeps on growing
+    var b = smooth((t - 8.2) / 0.5);
+    if (b > 0) {
+      ctx.globalAlpha = b;
+      dot(140, 966, 20, C.gold); ctx.fillStyle = C.gold; ctx.fillRect(131, 984, 18, 10);
+      K.T('A brain: 20 W.', 180, 978, '900 34px ' + BLACK, C.ink);
+      ctx.fillStyle = C.gold; ctx.fillRect(900, 956, 3, 26);
+      var r = smooth((t - 8.9) / 1.3);
+      ctx.globalAlpha = smooth((t - 8.8) / 0.4); K.T('One AI rack: 100,000+ W.', 436, 978, '900 34px ' + BLACK, C.red);
+      ctx.fillStyle = C.red; ctx.fillRect(916, 956, 896 * r, 26);
+      ctx.globalAlpha = smooth((t - 10.1) / 0.5); K.T('drawn to scale, the bar for a brain would be too thin to see', 1812, 1010, '400 19px ' + BODY, C.dim, 'right');
+      ctx.globalAlpha = 1;
+    }
+    K.source('FlyWire Consortium, Nature (2024); von Reyn et al. (2014); NVIDIA releases Nov 12 2026');
   });
 })();

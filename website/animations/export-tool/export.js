@@ -13,12 +13,12 @@ const { pathToFileURL } = require('url');
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const OUT = path.join(__dirname, '..', '..', '..', 'presentation', 'media');
 const names = process.argv.slice(2).length ? process.argv.slice(2) : ['cpuGpu', 'stockStory', 'flyBrain', 'journey', 'boardBrain', 'flyZoom', 'flyDecides',
-  'actDivider-I', 'actDivider-II', 'actDivider-III', 'actDivider-IV', 'trillionScale', 'crisis15', 'takeaways', 'bets', 'money', 'risks', 'questions'];
+  'actDivider-I', 'actDivider-II', 'actDivider-III', 'actDivider-IV', 'trillionScale', 'crisis15', 'takeaways', 'bets', 'money', 'risks', 'questions', 'titleBg', 'whyfly', 'voteBg'];
 fs.mkdirSync(OUT, { recursive: true });
 
 // export size per animation (default 1280x720) and stills that are exported without a GIF
 const SIZE = { stockStory: [1920, 1080], cpuGpu: [1920, 1080], boardBrain: [1920, 1080], flyBrain: [1920, 1080],
-  trillionScale: [1920, 1080], crisis15: [1920, 1080], takeaways: [1920, 1080], bets: [1920, 1080], money: [1920, 1080], risks: [1920, 1080], questions: [1920, 1080], journey: [1920, 1080], flyZoom: [1920, 1080], flyDecides: [1920, 1080],
+  trillionScale: [1920, 1080], crisis15: [1920, 1080], takeaways: [1920, 1080], bets: [1920, 1080], money: [1920, 1080], risks: [1920, 1080], questions: [1920, 1080], titleBg: [1920, 1080], whyfly: [1920, 1080], voteBg: [1920, 1080], journey: [1920, 1080], flyZoom: [1920, 1080], flyDecides: [1920, 1080],
   'actDivider-I': [1920, 1080], 'actDivider-II': [1920, 1080], 'actDivider-III': [1920, 1080], 'actDivider-IV': [1920, 1080] };
 const PNG_ONLY = { flyBrain: true };
 

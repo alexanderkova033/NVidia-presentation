@@ -2,7 +2,7 @@
  * ~5,200 glowing points form two optic lobes + a central brain; a small spiking
  * simulation sends pulses along ~12,000 edges so the activity is never the same twice.
  * Artistic impression, not real FlyWire data.
- * API: window.Art.flyBrain(el, { counters: true, sway: true }) -> { start(), stop(), renderAt(t) }
+ * API: window.Art.flyBrain(el, { counters: true, sway: true, lime: false, bg: '#07080a' }) -> { start(), stop(), renderAt(t) }
  */
 (function () {
   'use strict';
@@ -188,13 +188,17 @@
     return M;
   }
 
-  var MODEL = null, SPR = null;
+  var MODEL = null, SPR = null, SPR_LIME = null;
 
   Art.flyBrain = function (el, opts) {
     var showCounters = !(opts && opts.counters === false);
     var sway = !(opts && opts.sway === false);     // sway off = static geometry (GIF export)
     if (!MODEL) MODEL = buildModel();
     if (!SPR) SPR = [sprite(118, 255, 3), sprite(54, 150, 8), sprite(225, 255, 205), sprite(255, 255, 255), sprite(255, 214, 10)];
+    // opts.lime / opts.bg: the site's #121212 + lime palette instead of the original neon green on near-black
+    var lime = !!(opts && opts.lime), bg = (opts && opts.bg) || BG, G = lime ? '198,243,107' : '118,255,3';
+    if (lime && !SPR_LIME) SPR_LIME = [sprite(198, 243, 107), sprite(110, 150, 50), sprite(240, 255, 215), sprite(255, 255, 255), sprite(255, 214, 10)];
+    var spr = lime ? SPR_LIME : SPR;
     var M = MODEL;
     var qx = new Float32Array(N), qy = new Float32Array(N), qd = new Float32Array(N), qa = new Float32Array(N);
     var act = new Float32Array(N), refr = new Float32Array(N);
@@ -256,7 +260,7 @@
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-      ctx.fillStyle = BG; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
 
       // ---- projection: slow 3D sway + breathing, spiral-in during the intro
       var ya = (still || !sway) ? 0.1 : 0.22 * Math.sin(t * 0.35), xa = (still || !sway) ? 0 : 0.1 * Math.sin(t * 0.27 + 1);
@@ -282,15 +286,15 @@
       var glowA = still ? 1 : clamp(t / 2.5);
       function glow(gx, gy, r) {
         var g = ctx.createRadialGradient(gx, gy, 0, gx, gy, r);
-        g.addColorStop(0, 'rgba(118,255,3,' + (0.13 * glowA).toFixed(3) + ')');
-        g.addColorStop(1, 'rgba(118,255,3,0)');
+        g.addColorStop(0, 'rgba(' + G + ',' + (0.13 * glowA).toFixed(3) + ')');
+        g.addColorStop(1, 'rgba(' + G + ',0)');
         ctx.fillStyle = g; ctx.fillRect(gx - r, gy - r, r * 2, r * 2);
       }
       glow(cx, cy, br * 0.55); glow(cx - br * 0.72, cy, br * 0.42); glow(cx + br * 0.72, cy, br * 0.42);
 
       // ---- wiring
       ctx.lineWidth = 1;
-      ctx.strokeStyle = 'rgba(118,255,3,0.075)';
+      ctx.strokeStyle = 'rgba(' + G + ',0.075)';
       ctx.beginPath();
       for (e = 0; e < M.E; e++) {
         if (!introDone && t < M.eRev[e]) continue;
@@ -317,11 +321,11 @@
         if (qa[i] <= 0) continue;
         var s = M.size[i] * br * (1 + qd[i] * 1.6);
         ctx.globalAlpha = qa[i] * 0.85;
-        ctx.drawImage(SPR[M.tier[i]], qx[i] - s / 2, qy[i] - s / 2, s, s);
+        ctx.drawImage(spr[M.tier[i]], qx[i] - s / 2, qy[i] - s / 2, s, s);
         if (act[i] > 0.05) {
           var s2 = s * (1.6 + act[i] * 2.6);
           ctx.globalAlpha = act[i];
-          ctx.drawImage(SPR[3], qx[i] - s2 / 2, qy[i] - s2 / 2, s2, s2);
+          ctx.drawImage(spr[3], qx[i] - s2 / 2, qy[i] - s2 / 2, s2, s2);
         }
       }
       ctx.globalAlpha = 1;
@@ -340,7 +344,7 @@
           ctx.moveTo(qx[a] + (qx[b] - qx[a]) * p0, qy[a] + (qy[b] - qy[a]) * p0);
           ctx.lineTo(hx, hy);
           var hs = br * (pass ? 0.03 : 0.018) * (0.5 + ps[i]);
-          ctx.drawImage(SPR[pass ? 4 : 3], hx - hs / 2, hy - hs / 2, hs, hs);
+          ctx.drawImage(spr[pass ? 4 : 3], hx - hs / 2, hy - hs / 2, hs, hs);
         }
         ctx.stroke();
       }
@@ -356,7 +360,7 @@
         var tw = ctx.measureText(str).width;
         if (tw > maxW) { size *= maxW / tw; ctx.font = size + 'px ' + FONT; }
         ctx.textAlign = align; ctx.textBaseline = 'middle';
-        ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.14; ctx.strokeStyle = BG;
+        ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.14; ctx.strokeStyle = bg;
         var y = h * 0.865, bump = (kk > 0 && kk < 1) ? 1 + 0.02 * Math.sin(t * 40) : 1;
         ctx.save(); ctx.translate(x, y); ctx.scale(bump, bump);
         ctx.strokeText(str, 0, 0); ctx.fillStyle = color; ctx.fillText(str, 0, 0);
