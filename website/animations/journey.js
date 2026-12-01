@@ -1,14 +1,16 @@
 /* journey — Jensen Huang's path as a route on a stylised, Pacific-centred dot map.
- * Plays once (~10 s) and holds. Coastlines are hand-simplified: a diagram, not a survey map.
+ * Plays once (~10 s) and holds. The land dots come from Natural Earth 1:110m data (public domain).
  * API: window.Art.journey(el) -> { start(), stop(), renderAt(t) }
  */
 (function () {
   'use strict';
   var Art = (window.Art = window.Art || {});
-  var BG = '#07080a', GREEN = '#76ff03', GOLD = '#ffd60a', WHITE = '#ffffff';
+  var BG = '#121212', GREEN = '#c6f36b', GOLD = '#ffd60a', WHITE = '#ffffff';
   var SANS = '"Segoe UI","Helvetica Neue",Arial,sans-serif';
+  var DISPLAY = '"Archivo","Franklin Gothic Heavy","Arial Black",Impact,sans-serif';
   var DW = 1280, DH = 720;
-  var LON0 = 95, LAT0 = 68, PPD = 5.79, MX = 32, MY = 96;   // map frame: 95E..305E, 68N..8N
+  var LON0 = 100, LAT0 = 72, PPD = 4.7, MX = 0, MY = 96;  // full-bleed map: 100E eastwards, 72N..0N
+  var STORY_W = 832;                                      // the story stays in the left 65%; the right is free for a portrait
   var T_END = 10.2, T_STILL = 12;
 
   function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
@@ -41,67 +43,121 @@
     ctx.setTransform(S.dpr * k, 0, 0, S.dpr * k, S.dpr * (S.w - DW * k) / 2, S.dpr * (S.h - DH * k) / 2);
   }
   function type(ctx, weight, size, track) {
-    ctx.font = weight + ' ' + size + 'px ' + SANS;
+    ctx.font = weight + ' ' + size + 'px ' + (weight >= 900 ? DISPLAY : SANS);
     if ('letterSpacing' in ctx) ctx.letterSpacing = (track || 0) + 'px';
   }
 
-  // ---- simplified land outlines, [lon (0..360 east), lat]
-  var LAND = [
-    // East Asia mainland
-    [[95,72],[180,69],[190,66.5],[187,64.5],[179,62.5],[170,60],[164,59.5],[163,57.5],[162,55],[160,53],[156.8,51],
-     [155.6,54],[155.8,57],[159,60],[163.5,61.8],[160,61.5],[156,61],[152,59],[143,59.3],[138,56],[137.5,54],[141,53],
-     [140.5,50],[138,46.5],[135.5,44],[132,43],[130.5,42.3],[129.5,40.5],[127.5,39.5],[129.3,37],[129.3,35.2],
-     [126.5,34.4],[126.3,37],[125,38],[124.6,39.8],[121.5,39],[122,40.5],[119,39.5],[117.8,38.5],[119,37.3],
-     [122.5,37.3],[120.5,36],[119.3,35],[120.8,33],[121.8,31],[121.8,29.5],[120.5,27.5],[119.3,25.5],[117.5,23.8],
-     [114.2,22.3],[110.5,21.2],[110,20.3],[108.5,21.6],[106.7,20.5],[105.8,19],[107.5,16.5],[109.3,13],[109,11.5],
-     [106.8,10.3],[105,8.7],[104.8,10.2],[102.8,11.8],[100.9,13.3],[100,11.5],[99.3,9.2],[100.5,7],[103.4,1.5],
-     [101.3,2.8],[100.3,5.8],[98.3,8.3],[98.6,12],[97.6,16.5],[95,16]],
-    [[108.7,20],[110.6,20.1],[110.9,19],[109.6,18.2],[108.6,19]],                                   // Hainan
-    [[121.5,25.3],[122,24.6],[121.4,23],[120.8,21.9],[120.1,23],[120.6,24.4],[121,25.1]],            // Taiwan
-    [[141.9,45.4],[145.3,43.8],[143.2,42],[140.3,41.6],[140,43.2]],                                  // Hokkaido
-    [[141.4,41.4],[142,39.5],[141,37.5],[140.8,35.7],[139,34.8],[136.8,34.4],[135.2,33.6],[133,33.2],[131,34],
-     [131.3,34.8],[133.2,35.6],[136,35.7],[136.8,37.2],[138.5,37.4],[139.8,39.5],[140,40.6]],        // Honshu + Shikoku
-    [[131,33.9],[131.8,32.8],[131,31.3],[130.2,31.3],[129.8,33.2]],                                  // Kyushu
-    [[142.1,54.3],[143.3,52],[143.2,49.3],[142.6,46.6],[142,46],[142,50],[141.8,53]],                // Sakhalin
-    [[120.6,18.5],[122.2,18.4],[122.2,16.5],[121.6,14.2],[124,13],[123.9,12.6],[120.6,14.3],[120,16.2]], // Luzon
-    [[123,11.2],[125.5,11.6],[125.5,9.8],[126.5,7.5],[125.5,6.2],[124,7],[122.2,7.3],[123.2,9.6]],   // Visayas + Mindanao
-    // North + Central America
-    [[203,72],[192.5,68.3],[194,66.5],[192,65.6],[195,64.5],[199,64.6],[196,63],[194.5,61.5],[198,59],[202,58.7],
-     [201.5,57],[197,55],[202,56.5],[206,58.5],[208,60.5],[212,60],[214,60.2],[220,59.8],[224,58],[226.5,56],
-     [229.5,54.3],[232,51.5],[235,49.3],[235.3,48.3],[236,46.2],[235.6,43],[235.8,40.4],[237.5,37.8],[238.2,36.6],
-     [239.5,34.5],[241.8,34],[242.8,32.6],[244,30.5],[245.8,27.8],[248,24.8],[250.2,22.9],[250.6,24.2],[248.7,26.7],
-     [247.2,29.5],[245.3,31.5],[247.5,30.5],[249.5,27.5],[252,24.8],[254.3,21.5],[254.5,20],[257.5,18],[260,16.8],
-     [263.5,15.7],[265.5,16.2],[267.8,14.5],[270.5,13.2],[272.5,13],[274.5,11],[277,8.3],[280,7.5],[282.5,8],
-     [282.8,9],[280.2,9.6],[277.5,9.2],[276.3,11],[276.6,15],[272,15.8],[271.5,16.2],[272.3,18.5],[273.2,21.5],
-     [270,21.3],[269.5,19],[268,18.5],[265.5,18.5],[264,19],[262.7,21.5],[262.3,25],[262.8,27.8],[265.3,29.4],
-     [268,29.6],[270.5,29.2],[271.5,30.3],[274.5,30],[276,29.9],[277.3,29],[277.3,27.5],[278.2,25.8],[279,25.2],
-     [279.9,25.8],[279.9,27],[278.7,30.5],[279,32],[281,33.8],[284.4,35.2],[284,37],[286,39.5],[286,40.6],
-     [290,41.6],[289.2,43.5],[293,44.8],[295,43.6],[300,45.7],[300.2,47],[295.3,47.2],[293.5,49],[300,50.2],
-     [304.4,51.5],[304.4,52],[302,54],[298.5,56.5],[295.5,60.3],[290,58.5],[292,61],[282,62.4],[281.8,58.5],
-     [283.5,55],[281,51.3],[277.5,55],[274.5,56.8],[267.5,58.8],[265.5,61],[269,64],[272,66],[278,68.5],[280,72]],
-    [[284,65],[290,62.8],[295.5,62],[298,66.5],[292,70],[282,72],[280,69.5]],                         // Baffin
-    [[275,22],[277,23.1],[282,21.5],[285.8,20.2],[282.5,19.9],[279,21.6]],                           // Cuba
-    [[285.6,19.8],[291.6,18.6],[291,18.2],[285.5,18.3]],                                             // Hispaniola
-    [[301,47.6],[304.5,46.8],[306.5,48.5],[304,51.5]]                                                // Newfoundland
+  // ---- land as a dot grid, rasterised from Natural Earth 1:110m land (public domain).
+  // One hex string per row of 0.75-degree cells, west to east from 100E, north to south from 72N.
+  var LAND_STEP = 0.75, LAND_COLS = 363;
+  var LAND_ROWS = [
+    'fffffffffe1107ffe0000000000000000000000000000fcffffe03dc1fffff000000fffffffffff800000000000',
+    'ffffffffffbffffffcfe00000070000000f4000000000007ffff003f0ffffff0000007ffffffffbc00000000000',
+    'ffffffffffffffffffff0000000000003fffff0000048000fffff03f00ffbfff00003ffffffffff800000000000',
+    'ffffffffffffffffffffffe3ff8000007fffffffc3ffffe1ffffc3efc07c07ff800011ffffffffc000000000000',
+    'fffffffffffffffffffffffffff00007ffffffffffffffffdc3c0007f8fc03fe000007fffffffc0000000000000',
+    'fffffffffffffffffffffffffffe0001ffffffffffffffff811fc1fff8fc0e7ff0001ffffffe000000000000000',
+    'ffffffffffffffffffffffffffff8000fffffffffffffffffffffffffffc083ffc001ffffffc000000000000000',
+    'fffffffffffffffffffffffffffffe031fffffffffffffffffffffffff6000ffff001ffffff000000e000000000',
+    'ffffffffffffffffffffffffffeffe1ffffffffffffffffffffffffffe8000ff1e000ffffe00003ffe000000000',
+    'ffffffffffffffffffffffffffc0f807fffffffffffffffffffffffffcf03fffc00007fff800001fff000000006',
+    'ffffffffffffffffffffffffff0000000ffffffffffffffffffffffff8fc007ff00007fff0000007f800000000e',
+    'ffffffffffffffffffffffffff8003803fffffffffffffffffffffffc0c0003f700003ffe00000000000000003e',
+    'ffffffffffffffffffffffffffc00001ffffffffffffffffffffffff00180007800000ffc0000000000000001fe',
+    'fffffffffffffffffffff7fff0000003fffffffffffffffffffffffc00009fc00000007fc0000000000000007fe',
+    'ffffffffffffffffffe0c7ff80000003ffffbffffffffffffffffff800001ff00000003fc0000000000000007fe',
+    'ffffffffffffffffffc01fec00000001ffff787ffffffffffffffff800001ffc0000000380000000000000003fe',
+    'ffffffffffffffffdf807800000000001ffce000fffffffffffffff000001ffc1800000000000000000000003fe',
+    'ffffffffffffff000c01f0000000000017fc00003ffffffffffffff800003ffe1c00000000000000000000003e6',
+    'fffffffffffffc000003e000000000000078000000fffffffffffffe00001ffffe0000000000000000001c00002',
+    'fffffffffffff800000ff0000000000000ce000000fffffffffffffe00000fffff0000000000000000001f0000a',
+    'ffffffffffffe000003ff0000000000003000000003ffffffffffffff80007ffff8000000000000000001e00030',
+    'ffffffffffff8000003fe000000000001e000000001ffffffffffffffe000fffffc000000000000000001f00072',
+    'ffffffffffff0000003fc0000000000060000000000ffffffffffffffff83ffffff000000000000000004f80032',
+    'ffffffffffff8000003f800000000000000000000007fffffffffffffff87ffffffc0000000000000001e3c0038',
+    'fffffffffffffc80003f000000000000000000000063fffffffffffffff87fffffff0000000000000003c1e00be',
+    'fffffffffffffec0001c000000000000000000000023fffffffffffffffc3fffffff0000000000000003cff07fe',
+    'ffffffffffffffc0001c000000000000000000000000fffffffffffffffc3fffffff00000000000000038ff8ffe',
+    'fffffffffffffcc00010000000000000000000000000ffffffffffffffff7ffffffd800000000000000003f9ffe',
+    'fffffffffffffcc000000000000000000000000000013fffffffffffffffffffffe300000000000000000f07ffe',
+    'fffffffffffffce000000000000000000000000000007fffffffffffffffffffc4078000000000000000001fffe',
+    'fffffffffffffc8000000000000000000000000000001bffffffffffffffffff3107e00000000000000000ffffe',
+    'fffffffffffff880000000000000000000000000000001fffffffffffffffffdf00ff00000000000000007ffffe',
+    'fffffffffffff080000000000000000000000000000007fffffffffffffffffbf00ed00000000000000003ffffe',
+    'ffffffffffffe0c0000000000000000000000000000007fffffffffffffffffff000300000000000000000ffffe',
+    'ffffffffffffe000000000000000000000000000000007fffffffffffffffffffa400000000000000000007fffe',
+    'ffffffffffffc000000000000000000000000000000007ffffffffffffffffffffc00000000000000000007fffe',
+    'ffffffffffff0080000000000000000000000000000007ffffffffffffffffff9c000000000000000000007fffe',
+    'fffffffffffe01f8000000000000000000000000000007fffffffffffffffffc30000000000000000000007ff8e',
+    'fffffffffffc03f0000000000000000000000000000007fffffffffffffffff800000000000000000003fffe006',
+    'ffffffffff8006c0000000000000000000000000000007fffffffffffffffff000000000000000000001fffe022',
+    'ffffffffff000600000000000000000000000000000007fffffffffffffffff800000000000000000001fffc020',
+    'ffffffffff000600000000000000000000000000000007ffffffffffffffffc000000000000000000001fff0020',
+    'ffffffe7fc000700000000000000000000000000000007ffffffffffffffff0000000000000000000001ffe0030',
+    'ffffffc438000700000000000000000000000000000003fffffffffffffffe0000000000000000000003ffc0030',
+    'fffffe003c000600000000000000000000000000000003fffffffffffffffe0000000000000000000003ffe0000',
+    'ffffff803e000e00000000000000000000000000000001fffffffffffffff80000000000000000000001ffc0000',
+    'fffffffc0e003e00000000000000000000000000000000fffffffffffffff80000000000000000000001ff00010',
+    'fffffff01e00fc00000000000000000000000000000000fffffffffffffffc0000000000000000000000300fff8',
+    'ffffffc01e06fc000000000000000000000000000000007ffffffffffffffc0000000000000000000000107fff8',
+    'ffffffc01c1ff8000000000000000000000000000000003ffffffffffffff800000000000000000000003fffff8',
+    'ffffffe0007580000000000000000000000000000000000fffffffffffffe000000000000000000000007fffff0',
+    'ffffffe000dc000000000000000000000000000000000003ffffffffffff800000000000000000000000ffffff8',
+    'fffffff000c0000000000000000000000000000000000003ffffffffffff000000000000000000000003ffffffe',
+    'fffffff800c0000000000000000000000000000000000001fffffffffffe000000000000000000000003ffffffe',
+    'fffffff80000000000000000000000000000000000000001cffffffffffc000000000000000000000003ffffffe',
+    'fffffff80000000000000000000000000000000000000000cffffffffefc000000000000000000000003ffffffe',
+    'fffffff8000000000000000000000000000000000000000047fffff9601c000000000000000000000003ffffffe',
+    'fffffff8000000000000000000000000000000000000000027ffffe0000e00000000000000000000000fffffffe',
+    'fffffff0000000000000000000000000000000000000000033ffffc0000e00000000000000000000001fffffffe',
+    'ffffffe0000000000000000000000000000000000000000039ffff80000f00000000000000000000007fffffffe',
+    'ffffffe000000000000000000000000000000000000000000cffff8000077000000000000000000000ffffffffe',
+    'ffffffc00000000000000000000000000000000000000000047fff8000030000000000000000000001ffffffffe',
+    'ffffff880000000000000000000000000000000000000000063fff8000002000000000000000000001ffffffffe',
+    'ffffff980000000000000000000000000000000000000000021fff0000002000000000000000000003ffffffffe',
+    'fffffe180000000000000000000000000000000000000000018fff0000000000000000000000000007ffffffffe',
+    'fffff81000000000000000000000000000000000000000000007ff00001f0000000000000000000007ffffffffe',
+    'ffffc00000000000000000000000000000000000000000000003ff000023e00000000000000000000fffffffffe',
+    'ffc4000000000000000000000000000000000000000000000003ff800e00300000000000000000000fffffffffe',
+    'ff84000000000000000000000000000000000000000000000003ff803e001e00000000000000000007ffffffffe',
+    'ff0e000000000000000000000000000000100000000000000003ffc03c000050000000000000000007ffffffffe',
+    'ff0c000000000000000000000000000000000000000000000001ffc07c00003c000000000000000007ffffffffe',
+    'ff08000c000000000000000000000000000000000000000000007ff3fc0031f8600000000000000007ffffffffe',
+    'ff80001c000000000000000000000000000000000000000000001ffff8000000000000000000000007ffffffffe',
+    'ffc0001c0000000000000000000000000000000000000000000007fff8000000000000000000000007ffffffffe',
+    'ffe000180000000000000000000000000000000000000000000000f7f0000000000000000000000007ffffffffe',
+    'fff00018000000000000000000000000000000000000000000000001ffe0000000000000000000000fffffffffe',
+    'fff00018000000000000000000000000000000000000000000000000fff0000000000000000000001fffffffffe',
+    'fff0000f0000000000000000000000000000000000000000000000003fe0000000000000000000000fffffffffe',
+    '7ff0001900000000000000000000000000000000000000000000000003e0000000000000000000000fffffffffe',
+    '1ff0000040000000000000000000000000000000000000000000000001e0000000000000000000000fffffffffe',
+    '0ff0000440000000000000000000000000000000000000000000000000e00034000000000000000007ffffffffe',
+    '0fe0000400000000000000000000000000000000000000000000000000e003ff000000000000000001ffffffffe',
+    '0380004300000000000000000000000000000000000000000000000000f003effe8000000000000001ffffffffe',
+    '030000822000000000000000000000000000000000000000000000000018c7efffc0000000000000007fffffffe',
+    '00000000600000000000000000000000000000000000000000000000001f3fffffc0000000000000007fffffffe',
+    '00000003e0000000000000000000000000000000000000000000000000033ffffff0000000000000007fffffffe',
+    '80000004c0000000000000000000000000000000000000000000000000001ffffff8000000000000003fffffffe',
+    'e0000300c0000000000000000000000000000000000000000000000000001ffffffc000000000000000fffffffe',
+    'f000078000000000000000000000000000000000000000000000000000001fffffffe000000000000007ffe07fe',
+    '70001f8000000000000000000000000000000000000000000000000000000ffffffff800000000000001e1803fe',
+    '78001f0000000000000000000000000000000000000000000000000000001ffffffffc00000000000000000003e',
+    '38003e0000000000000000000000000000000000000000000000000000001ffffffffe00000000000000000001e',
+    '3801ff0000000000000000000000000000000000000000000000000000003ffffffffe00000000000000000000e',
+    'ec01ff0000000000000000000000000000000000000000000000000000003ffffffffe00000000000000000001e',
+    'f00fff8084000000000000000000000000000000000000000000000000007fffffffff00000000000000000001e',
+    'f80ffe110400000000000000000000000000000000000000000000000000fffffffffe00000000000000000001e'
   ];
-  var ISLETS = [[204.5,19.6],[203.6,20.8],[202,21.4],[200.4,22],[194,53.9],[188,52.8],[183,51.8],[178,51.8],[173,52.8]];
 
   function X(lon) { return MX + (lon - LON0) * PPD; }
   function Y(lat) { return MY + (LAT0 - lat) * PPD; }
-  function inside(poly, x, y) {
-    var c = false;
-    for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-      var a = poly[i], b = poly[j];
-      if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c;
-    }
-    return c;
-  }
   var DOTS = (function () {
-    var out = [], step = 1.5, i;
-    for (var lat = 67.25; lat > 8; lat -= step) for (var lon = 95.75; lon < 305; lon += step) {
-      for (i = 0; i < LAND.length; i++) if (inside(LAND[i], lon, lat)) { out.push(X(lon), Y(lat)); break; }
+    var out = [];
+    for (var r = 0; r < LAND_ROWS.length; r++) for (var c = 0; c < LAND_COLS; c++) {
+      if ((parseInt(LAND_ROWS[r].charAt(c >> 2), 16) >> (3 - (c & 3))) & 1) {
+        out.push(X(LON0 + (c + 0.5) * LAND_STEP), Y(LAT0 - (r + 0.5) * LAND_STEP));
+      }
     }
-    for (i = 0; i < ISLETS.length; i++) out.push(X(ISLETS[i][0]), Y(ISLETS[i][1]));
     return out;
   })();
 
@@ -111,14 +167,14 @@
     { lon: 236.7, lat: 44.6, bx: -18, by: -8 },    // Corvallis, Oregon
     { lon: 238.1, lat: 37.3, bx: -18, by: 6 }      // San Jose
   ];
-  var LEGS = [{ a: 0, b: 1, t0: 1.2, t1: 3.4, lift: 230, side: 0 }, { a: 1, b: 2, t0: 4.2, t1: 5.4, lift: 60, side: 0 },
-              { a: 2, b: 3, t0: 6.2, t1: 6.9, lift: 0, side: -16 }];
+  var LEGS = [{ a: 0, b: 1, t0: 1.2, t1: 3.4, lift: 190, side: 0 }, { a: 1, b: 2, t0: 4.2, t1: 5.4, lift: 46, side: 0 },
+              { a: 2, b: 3, t0: 6.2, t1: 6.9, lift: 0, side: -13 }];
   var T = [0.5, 3.4, 5.4, 6.9, 8.4];
   var COLS = [
     { year: '1963', place: 'TAINAN, TAIWAN', desc: ['Born'] },
-    { year: '~1973', place: 'KENTUCKY, USA', desc: ['Sent to boarding school', 'at age 9'] },
-    { year: '1984', place: 'OREGON STATE', desc: ['Electrical engineering', 'degree'] },
-    { year: '1993', place: 'SAN JOSE, CALIFORNIA', desc: ['NVIDIA founded', 'in a Denny’s booth'] },
+    { year: '~1973', place: 'KENTUCKY, USA', desc: ['Sent to boarding', 'school at age 9'] },
+    { year: '1984', place: 'OREGON STATE', desc: ['Electrical', 'engineering degree'] },
+    { year: '1993', place: 'SAN JOSE, CA', desc: ['NVIDIA founded in', 'a Denny’s booth'] },
     { year: '2025', place: '$5 TRILLION', desc: ['First company ever', 'to reach that value'] }
   ];
   STOPS.forEach(function (s) { s.x = X(s.lon); s.y = Y(s.lat); });
@@ -143,12 +199,12 @@
 
       // ---- title
       ctx.textAlign = 'left';
-      type(ctx, 600, 18, 4); ctx.fillStyle = GREEN; ctx.fillText('THE JOURNEY', MX, 34);
-      type(ctx, 400, 36, 0); ctx.fillStyle = WHITE; ctx.fillText('Jensen Huang, 1963 – 2025', MX, 76);
+      type(ctx, 600, 18, 4); ctx.fillStyle = GREEN; ctx.fillText('THE JOURNEY', 32, 34);
+      type(ctx, 900, 34, -0.5); ctx.fillStyle = WHITE; ctx.fillText('Jensen Huang, 1963 – 2025', 32, 76);
 
       // ---- map
-      ctx.fillStyle = 'rgba(255,255,255,0.42)';
-      for (i = 0; i < DOTS.length; i += 2) ctx.fillRect(DOTS[i] - 1.4, DOTS[i + 1] - 1.4, 2.8, 2.8);
+      ctx.fillStyle = 'rgba(255,255,255,0.34)';
+      for (i = 0; i < DOTS.length; i += 2) ctx.fillRect(DOTS[i] - 1.15, DOTS[i + 1] - 1.15, 2.3, 2.3);
       ctx.textAlign = 'center'; type(ctx, 400, 15, 6); ctx.fillStyle = 'rgba(255,255,255,0.32)';
       ctx.fillText('PACIFIC OCEAN', X(190), Y(31));
 
@@ -158,7 +214,7 @@
         var u = still ? 1 : smooth((t - l.t0) / (l.t1 - l.t0));
         if (u <= 0) return;
         for (var pass = 0; pass < 2; pass++) {
-          ctx.strokeStyle = pass ? GREEN : 'rgba(118,255,3,0.16)'; ctx.lineWidth = pass ? 2.4 : 7;
+          ctx.strokeStyle = pass ? GREEN : 'rgba(198,243,107,0.16)'; ctx.lineWidth = pass ? 2.4 : 7;
           ctx.beginPath(); ctx.moveTo(STOPS[l.a].x, STOPS[l.a].y);
           for (var s = 1; s <= 48; s++) { var p = l.at(u * s / 48); ctx.lineTo(p[0], p[1]); }
           ctx.stroke();
@@ -174,7 +230,7 @@
         var col = n === 3 && a5 > 0.5 ? GOLD : GREEN;
         if (!still && t - T[n] < 0.9) {            // arrival ring
           var q = (t - T[n]) / 0.9;
-          ctx.strokeStyle = 'rgba(118,255,3,' + (0.7 * (1 - q)).toFixed(3) + ')'; ctx.lineWidth = 1;
+          ctx.strokeStyle = 'rgba(198,243,107,' + (0.7 * (1 - q)).toFixed(3) + ')'; ctx.lineWidth = 1;
           ctx.beginPath(); ctx.arc(s.x, s.y, 7 + q * 20, 0, 6.2832); ctx.stroke();
         }
         ctx.globalAlpha = a;
@@ -198,8 +254,8 @@
       }
 
       // ---- timeline
-      var lineY = 496, cw = DW / 5;
-      function cx(n) { return cw / 2 + n * cw; }
+      var lineY = 496, cw = (STORY_W - 32) / 5;
+      function cx(n) { return 32 + cw / 2 + n * cw; }
       var prog = 0;
       if (still) prog = 4;
       else {
@@ -221,10 +277,10 @@
         if (a <= 0) return;
         var rise = (1 - smooth(a)) * 8;
         ctx.globalAlpha = a;
-        type(ctx, 400, 54, 0); ctx.fillStyle = col; ctx.fillText(c.year, x, 574 + rise);
-        type(ctx, 600, 19, 0.8); ctx.fillStyle = WHITE; ctx.fillText(c.place, x, 610 + rise);
-        type(ctx, 400, 21, 0); ctx.fillStyle = 'rgba(255,255,255,0.8)';
-        for (k = 0; k < c.desc.length; k++) ctx.fillText(c.desc[k], x, 644 + k * 27 + rise);
+        type(ctx, 900, 46, -1); ctx.fillStyle = col; ctx.fillText(c.year, x, 570 + rise);
+        type(ctx, 700, 15, 0.5); ctx.fillStyle = WHITE; ctx.fillText(c.place, x, 606 + rise);
+        type(ctx, 400, 16.5, 0); ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        for (k = 0; k < c.desc.length; k++) ctx.fillText(c.desc[k], x, 636 + k * 23 + rise);
         ctx.globalAlpha = 1;
       });
       if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';

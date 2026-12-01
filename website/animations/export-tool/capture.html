@@ -19,6 +19,10 @@
 <script src="../journey.js"></script>
 <script src="../boardBrain.js"></script>
 <script src="../actDivider.js"></script>
+<script src="../earthLand.js"></script>
+<script src="../trillionScale.js"></script>
+<script src="../crisis15.js"></script>
+<script src="../takeaways.js"></script>
 <script>
 /* Renders one animation frame by frame, encodes an animated GIF in the page
  * (global palette, frame differencing, LZW) and POSTs gif + poster png to export.js. */
@@ -162,12 +166,16 @@
     cpuGpu: { opts: { sheen: false } }, stockStory: { opts: { calm: true } }, flyBrain: { opts: { sway: false, counters: !PNG_ONLY } },
     journey: { delay: 6, frames: 172, loop: false, hold: true },
     boardBrain: { delay: 6, frames: 200, loop: true },
-    flyZoom: { delay: 8, frames: 114, loop: false, hold: true },
+    trillionScale: { delay: 8, frames: 130, loop: false, hold: true },
+    flyZoom: { delay: 9, frames: 102, loop: false, hold: true },
     flyDecides: { delay: 5, frames: 200, loop: true },
     'actDivider-I': { art: 'actDivider', opts: { act: 'I' }, delay: 8, frames: 50, loop: true },
     'actDivider-II': { art: 'actDivider', opts: { act: 'II' }, delay: 8, frames: 50, loop: true },
     'actDivider-III': { art: 'actDivider', opts: { act: 'III' }, delay: 8, frames: 50, loop: true },
-    'actDivider-IV': { art: 'actDivider', opts: { act: 'IV' }, delay: 8, frames: 50, loop: true }
+    'actDivider-IV': { art: 'actDivider', opts: { act: 'IV' }, delay: 8, frames: 50, loop: true },
+    crisis15: { delay: 8, frames: 182, loop: false, hold: true },
+    // pictures come from export.js's /media/ route (with CORS), so the canvas stays readable
+    takeaways: { opts: { base: BASE + '/media/', cors: true }, delay: 8, frames: 138, loop: false, hold: true }
   };
   var spec = SPEC[NAME];
   var inst = window.Art[spec.art || NAME](el, spec.opts);
@@ -175,8 +183,7 @@
   if (canvas.width !== W || canvas.height !== H) throw new Error('canvas is ' + canvas.width + 'x' + canvas.height);
   function grab() { return ctx.getImageData(0, 0, W, H).data; }
 
-  var poster = grab();                       // constructor draws the settled final frame
-  var posterPng = new Promise(function (res) { canvas.toBlob(res, 'image/png'); });
+  var poster, posterPng;                     // the settled final frame, grabbed once the animation says it is ready
 
   var hist = new Hist(), map, gif, prev = null, cur = new Uint8Array(W * H), diff = new Uint8Array(W * H), frames = 0;
   function push(data, delayCs) {
@@ -231,19 +238,23 @@
   var palObj;
   function start(loop) { palObj = buildPalette(hist, 255); map = Mapper(palObj); gif = new Gif(palObj.pal, loop); }
 
-  if (PNG_ONLY) {                            // still image only: leave any existing GIF alone
-    posterPng.then(function (png) { return post('/png', png); }).then(function () { return post('/done', 'png only'); });
-    return;
-  }
-  var t0 = performance.now();
-  var bytes = run();
-  posterPng.then(function (png) {
-    return post('/png', png);
-  }).then(function () {
-    return post('/gif', new Blob([bytes]));
-  }).then(function () {
-    return post('/done', frames + ' frames, ' + bytes.length + ' bytes, ' + Math.round(performance.now() - t0) + ' ms');
-  });
+  // animations that load pictures expose a `ready` promise; everything else is ready at once
+  (inst.ready || Promise.resolve()).then(function () {
+    poster = grab();
+    posterPng = new Promise(function (res) { canvas.toBlob(res, 'image/png'); });
+    if (PNG_ONLY) {                          // still image only: leave any existing GIF alone
+      return posterPng.then(function (png) { return post('/png', png); }).then(function () { return post('/done', 'png only'); });
+    }
+    var t0 = performance.now();
+    var bytes = run();
+    return posterPng.then(function (png) {
+      return post('/png', png);
+    }).then(function () {
+      return post('/gif', new Blob([bytes]));
+    }).then(function () {
+      return post('/done', frames + ' frames, ' + bytes.length + ' bytes, ' + Math.round(performance.now() - t0) + ' ms');
+    });
+  }).catch(function (e) { post('/err', String(e && e.message || e)); });
 })();
 </script>
 </body>

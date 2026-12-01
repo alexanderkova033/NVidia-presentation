@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flip the Decision — fly brain vs the board</title>
+<link rel="stylesheet" href="../shared/theme.css">
+<style>
+  :root { --u: min(1vw, 1.78vh); --purple: #b98cff; }
+  html, body { overflow: hidden; }
+  main { position: fixed; inset: 0; display: flex; flex-direction: column; padding: calc(var(--u)*1.6) calc(var(--u)*2.4); gap: calc(var(--u)*0.9); }
+  header { display: flex; align-items: center; gap: calc(var(--u)*1.4); flex-wrap: wrap; }
+  header a.back { font-family: var(--label); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; text-decoration: none; font-size: calc(var(--u)*1.5); }
+  h1 { margin: 0; font-size: calc(var(--u)*3.1); }
+  .spacer { flex: 1; }
+  .btn.small { font-size: calc(var(--u)*1.6); padding: .5em .9em; }
+  .how { margin: 0; font-size: calc(var(--u)*1.9); color: #e6e6e6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .story {
+    font-family: var(--label); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: calc(var(--u)*1.6); white-space: nowrap;
+    display: flex; align-items: center; gap: .5em; padding: .35em .8em .35em .4em; cursor: pointer;
+    color: var(--ink); background: transparent; border: 3px solid var(--ink); border-radius: 3px;
+  }
+  .story b { font-family: var(--display); font-weight: 900; font-size: 1.1em; width: 1.6em; height: 1.6em; display: grid; place-items: center; background: var(--ink); color: #121212; border-radius: 50%; }
+  .story[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #121212; }
+  .story[aria-pressed="true"] b { background: #121212; color: var(--green); }
+  .story:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
+  .link { display: flex; align-items: center; gap: .5em; font-family: var(--label); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; font-size: calc(var(--u)*1.6); color: var(--dim); cursor: pointer; }
+  .link input { width: 1.3em; height: 1.3em; accent-color: var(--green); }
+
+  .sides { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u)*2.4); }
+  .side { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: calc(var(--u)*0.8); }
+  .side + .side { border-left: 2px solid #2a2a2a; padding-left: calc(var(--u)*2.4); }
+  .side h2 { margin: 0; font-family: var(--display); font-weight: 900; font-size: calc(var(--u)*2.9); line-height: 1; }
+  .side h2 small { font-family: var(--label); font-weight: 600; font-size: .5em; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; margin-left: .6em; }
+
+  .inputs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u)*1); }
+  .tog {
+    --c: var(--gold);
+    font-family: var(--label); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; line-height: 1.05;
+    font-size: calc(var(--u)*2); min-height: calc(var(--u)*7.6); padding: 1.1em .3em .25em; position: relative; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .12em;
+    color: #9a9a9a; background: transparent; border: 2px solid #4a4a4a; border-radius: 4px; cursor: pointer;
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  .tog .sign { position: absolute; left: .35em; top: .3em; font-family: var(--display); font-weight: 900; font-size: 1.2em; line-height: .7; color: var(--c); }
+  .tog .state { position: absolute; right: .55em; top: .5em; font-size: .62em; letter-spacing: .14em; }
+  .tog[aria-pressed="true"] { background: var(--c); border-color: var(--c); color: #121212; }
+  .tog[aria-pressed="true"] .sign { color: #121212; }
+  .tog:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .tog.neg { --c: var(--red); } .tog.neg.fly { --c: var(--purple); } .tog.mod { --c: var(--cyan); }
+
+  .wires { flex: 1; min-height: 0; position: relative; }
+  .wires canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .verdict { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: calc(var(--u)*1); row-gap: calc(var(--u)*0.2); min-height: calc(var(--u)*7.4); align-content: flex-start; }
+  .verdict .lab { white-space: nowrap; font-family: var(--label); font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); font-size: calc(var(--u)*1.6); }
+  .verdict .word { white-space: nowrap; font-family: var(--display); font-weight: 900; font-size: calc(var(--u)*3.6); line-height: 1; }
+  .verdict .why { font-family: var(--body); color: #c9c9c9; font-size: calc(var(--u)*1.75); line-height: 1.2; flex-basis: 100%; color: #e6e6e6; }
+  .tools { display: flex; align-items: center; gap: 1em; }
+  footer { font-size: calc(var(--u)*1.9); color: #e6e6e6; display: flex; align-items: center; justify-content: space-between; gap: 1em; }
+  footer b { color: var(--green); font-weight: 700; }
+
+  @media (max-aspect-ratio: 1/1) {                       /* portrait tablet or phone: stack the two sides */
+    html, body { overflow: auto; }
+    main { position: static; min-height: 100%; }
+    .sides { grid-template-columns: 1fr; }
+    .side + .side { border-left: 0; padding-left: 0; border-top: 2px solid #2a2a2a; padding-top: calc(var(--u)*2); }
+    .wires { flex: none; height: 46vh; }
+    :root { --u: 1.9vw; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <a class="back" href="../index.html">&#9664; Home</a>
+    <h1 class="display">Flip the <span class="green">decision</span></h1>
+    <span class="spacer"></span>
+    <button class="story" id="p12" type="button" aria-pressed="false"><b>1</b>Nov 12: scandal</button>
+    <button class="story" id="p23" type="button" aria-pressed="false"><b>2</b>Nov 23: government steps in</button>
+  </header>
+  <p class="how">Tap a signal to switch it on or off &mdash; watch the decision change.</p>
+
+  <div class="sides">
+    <section class="side" data-side="fly" aria-labelledby="hFly">
+      <h2 id="hFly">Fly brain <small>taste circuit</small></h2>
+      <div class="inputs">
+        <button class="tog pos" type="button" aria-pressed="false" data-in="pos"><span class="sign" aria-hidden="true">+</span>Sweet<span class="state">off</span></button>
+        <button class="tog neg fly" type="button" aria-pressed="false" data-in="neg"><span class="sign" aria-hidden="true">&minus;</span>Bitter<span class="state">off</span></button>
+        <button class="tog mod" type="button" aria-pressed="false" data-in="mod"><span class="sign" aria-hidden="true">~</span>Hunger<span class="state">off</span></button>
+      </div>
+      <div class="wires"><canvas aria-hidden="true"></canvas></div>
+      <div class="verdict" aria-live="polite"><span class="lab">The fly will</span><span class="word">&hellip;</span><span class="why"></span></div>
+    </section>
+
+    <section class="side" data-side="board" aria-labelledby="hBoard">
+      <h2 id="hBoard">The board <small>November 2026</small></h2>
+      <div class="inputs">
+        <button class="tog pos" type="button" aria-pressed="false" data-in="pos"><span class="sign" aria-hidden="true">+</span>Record profits<span class="state">off</span></button>
+        <button class="tog neg" type="button" aria-pressed="false" data-in="neg"><span class="sign" aria-hidden="true">&minus;</span>Scandal<span class="state">off</span></button>
+        <button class="tog mod" type="button" aria-pressed="false" data-in="mod"><span class="sign" aria-hidden="true">~</span>Government pressure<span class="state">off</span></button>
+      </div>
+      <div class="wires"><canvas aria-hidden="true"></canvas></div>
+      <div class="verdict" aria-live="polite"><span class="lab">The board will</span><span class="word">&hellip;</span><span class="why"></span></div>
+    </section>
+  </div>
+
+  <footer><span>Same inputs. <b>One extra signal.</b> Opposite decision.</span><span class="tools"><label class="link"><input type="checkbox" id="link"> Link both sides</label><button class="btn ghost small" id="clear" type="button">Clear</button></span></footer>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  /* The rule both circuits share: the push (+1.0) is weighed against the brake (-1.5).
+     The third signal does not push or brake by itself; it turns the brake down to 20%.
+     Positive total -> the "yes" action, negative -> the "no" action. A teaching model, not a real brain or board. */
+  var PUSH = 1.0, BRAKE = 1.5, DAMP = 0.2;
+  var css = getComputedStyle(document.documentElement);
+  function v(name, fallback) { return (css.getPropertyValue(name) || fallback).trim() || fallback; }
+  var COL = { bg: v('--bg', '#121212'), gold: v('--gold', '#ffd60a'), red: v('--red', '#ff5a4e'), cyan: v('--cyan', '#6cc6ff'),
+              purple: '#b98cff', white: '#ffffff', display: v('--display', 'Arial Black, sans-serif'), label: v('--label', 'Arial Narrow, sans-serif') };
+  var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var CFG = {
+    fly: { hub: ['DECIDES'], yes: 'EAT', no: 'REJECT', neg: COL.purple, gate: ['makes the bitter', 'taste count less'],
+           why: { '': 'Nothing to taste yet.',
+                  '+': 'Something sweet and nothing against it, so the fly eats.',
+                  '-': 'A bitter taste, so the fly rejects it.',
+                  '~': 'The fly is hungry, but there is nothing to taste yet.',
+                  '+-': 'Bitter counts for more than sweet, so the fly rejects it.',
+                  '+~': 'Sweet, and the fly is hungry, so it eats.',
+                  '-~': 'Hunger makes the bitter count less, but there is nothing sweet, so the fly still rejects it.',
+                  '+-~': 'Hunger made the bitter taste count less, so the fly eats.' } },
+    board: { hub: ['BOARD', 'DECIDES'], yes: 'KEEP CEO', no: 'REMOVE CEO', neg: COL.red, gate: ['makes the scandal', 'count less'],
+             why: { '': 'Nothing to decide yet.',
+                    '+': 'Record profits and nothing against him, so the board keeps the CEO.',
+                    '-': 'A scandal and nothing to set against it, so the board removes the CEO.',
+                    '~': 'Government pressure, but nothing to decide yet.',
+                    '+-': 'The scandal counts for more than the profits, so the board removes the CEO.',
+                    '+~': 'Record profits and no scandal, so the board keeps the CEO.',
+                    '-~': 'The scandal counts less, but there are no profits to set against it, so the board still removes the CEO.',
+                    '+-~': 'Government pressure made the scandal count less, so the board keeps the CEO.' } }
+  };
+
+  function rgba(hex, a) {
+    var n = parseInt(hex.slice(1), 16);
+    return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + Math.max(0, Math.min(1, a)).toFixed(3) + ')';
+  }
+  function bez(p0, p1, p2, p3, u) {
+    var w = 1 - u, a = w * w * w, b = 3 * w * w * u, c = 3 * w * u * u, d = u * u * u;
+    return [a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0], a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1]];
+  }
+
+  var sides = {};
+  Array.prototype.forEach.call(document.querySelectorAll('.side'), function (el) {
+    var name = el.dataset.side, cfg = CFG[name];
+    var S = { name: name, cfg: cfg, el: el, on: { pos: false, neg: false, mod: false }, lvl: { pos: 0, neg: 0, mod: 0, yes: 0, no: 0 },
+              canvas: el.querySelector('canvas'), spikes: [], clock: { pos: 0, neg: 0, mod: 0, yes: 0, no: 0 }, decision: 'idle' };
+    S.ctx = S.canvas.getContext('2d');
+    S.buttons = {};
+    Array.prototype.forEach.call(el.querySelectorAll('.tog'), function (b) {
+      S.buttons[b.dataset.in] = b;
+      b.addEventListener('click', function () { toggle(name, b.dataset.in); });
+    });
+    S.word = el.querySelector('.verdict .word'); S.why = el.querySelector('.verdict .why');
+    sides[name] = S;
+  });
+
+  function decide(S) {
+    var push = S.on.pos ? PUSH : 0, brake = S.on.neg ? BRAKE * (S.on.mod ? DAMP : 1) : 0, net = push - brake;
+    S.push = push; S.brake = brake;
+    S.decision = net > 0 ? 'yes' : net < 0 ? 'no' : 'idle';
+    var c = S.cfg, damped = S.on.neg && S.on.mod;
+    S.word.textContent = S.decision === 'yes' ? c.yes : S.decision === 'no' ? c.no : '…';
+    S.word.style.color = S.decision === 'yes' ? COL.gold : S.decision === 'no' ? c.neg : '#8c8c8c';
+    // one plain sentence for the exact combination that is switched on (key: + then − then ~)
+    S.why.textContent = c.why[(S.on.pos ? '+' : '') + (S.on.neg ? '-' : '') + (S.on.mod ? '~' : '')];
+    story();
+  }
+  function story() {                     // light up the story button that matches what is on screen
+    var f = sides.fly, b = sides.board;
+    if (!f || !b) return;
+    function is(S, mod) { return S.on.pos && S.on.neg && S.on.mod === mod; }
+    document.getElementById('p12').setAttribute('aria-pressed', is(f, false) && is(b, false) ? 'true' : 'false');
+    document.getElementById('p23').setAttribute('aria-pressed', is(f, true) && is(b, true) ? 'true' : 'false');
+  }
+  function set(name, input, value) {
+    var S = sides[name];
+    S.on[input] = value;
+    S.buttons[input].setAttribute('aria-pressed', value ? 'true' : 'false');
+    S.buttons[input].querySelector('.state').textContent = value ? 'on' : 'off';
+    decide(S);
+  }
+  function toggle(name, input) {
+    var value = !sides[name].on[input];
+    set(name, input, value);
+    if (document.getElementById('link').checked) set(name === 'fly' ? 'board' : 'fly', input, value);
+  }
+  function preset(pos, neg, mod) {
+    ['fly', 'board'].forEach(function (n) { set(n, 'pos', pos); set(n, 'neg', neg); set(n, 'mod', mod); });
+  }
+  document.getElementById('p12').onclick = function () { preset(true, true, false); };
+  document.getElementById('p23').onclick = function () { preset(true, true, true); };
+  document.getElementById('clear').onclick = function () { preset(false, false, false); };
+  addEventListener('keydown', function (e) {
+    if (e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey) return;
+    var i = '123456'.indexOf(e.key);
+    if (i >= 0) toggle(i < 3 ? 'fly' : 'board', ['pos', 'neg', 'mod'][i % 3]);   // 1 2 3 = fly, 4 5 6 = board
+  });
+
+  // ---------- drawing
+  function fit(S) {
+    var r = S.canvas.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+    var w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (S.w !== w || S.h !== h || S.d !== d) { S.w = w; S.h = h; S.d = d; S.canvas.width = w * d; S.canvas.height = h * d; }
+  }
+  function geometry(S) {
+    var w = S.w, h = S.h, hub = [w / 2, h * 0.5], r = Math.min(w * 0.12, h * 0.17), gate = [w / 2, h * 0.2];
+    var pw = Math.min(w * 0.4, 360), ph = Math.min(h * 0.17, 76), py = h - ph / 2 - 4;
+    return {
+      hub: hub, r: r, gate: gate, pw: pw, ph: ph, py: py, yesX: w * 0.26, noX: w * 0.74,
+      pos: [[w / 6, 0], [w / 6, h * 0.26], [w * 0.3, h * 0.3], [hub[0] - r * 0.8, hub[1] - r * 0.6]],
+      neg: [[w / 2, 0], [w / 2, h * 0.1], [w / 2, h * 0.24], [hub[0], hub[1] - r]],
+      mod: [[w * 5 / 6, 0], [w * 5 / 6, h * 0.16], [w * 0.68, gate[1]], [gate[0] + r * 0.34, gate[1]]],
+      yes: [[hub[0] - r * 0.45, hub[1] + r * 0.9], [w * 0.42, h * 0.72], [w * 0.26, h * 0.66], [w * 0.26, py - ph / 2]],
+      no: [[hub[0] + r * 0.45, hub[1] + r * 0.9], [w * 0.58, h * 0.72], [w * 0.74, h * 0.66], [w * 0.74, py - ph / 2]]
+    };
+  }
+  var GATE_U = 0.42;
+  function drawSide(S, dt) {
+    fit(S);
+    var ctx = S.ctx, w = S.w, h = S.h, G = geometry(S), cfg = S.cfg, L = S.lvl, k = Math.min(1, dt * 7), key;
+    var target = { pos: +S.on.pos, neg: +S.on.neg, mod: +S.on.mod, yes: +(S.decision === 'yes'), no: +(S.decision === 'no') };
+    for (key in target) L[key] = reduced ? target[key] : L[key] + (target[key] - L[key]) * k;
+    var colour = { pos: COL.gold, neg: cfg.neg, mod: COL.cyan, yes: COL.gold, no: cfg.neg };
+    var U = Math.min(w / 46, h / 30), lw = Math.max(2.5, U * 0.28);
+
+    ctx.setTransform(S.d, 0, 0, S.d, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+    function wire(name, a, from, to, dashed) {
+      var p = G[name];
+      ctx.strokeStyle = rgba(colour[name], 0.16 + 0.74 * a); ctx.lineWidth = lw;
+      ctx.setLineDash(dashed ? [lw * 1.5, lw * 3] : []);
+      ctx.beginPath();
+      for (var s = 0; s <= 30; s++) { var q = bez(p[0], p[1], p[2], p[3], from + (to - from) * s / 30); if (s) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    var open = 1 - L.mod;                                 // how much of the brake gets past the gate
+    wire('pos', L.pos, 0, 1);
+    wire('neg', L.neg, 0, GATE_U);
+    wire('neg', L.neg * (0.2 + 0.8 * open), GATE_U, 1, L.mod > 0.5);
+    wire('mod', L.mod, 0, 1);
+    wire('yes', L.yes, 0, 1);
+    wire('no', L.no, 0, 1);
+
+    // spikes: each active wire fires at a steady rate; brake spikes die at a closed gate
+    if (!reduced) {
+      var rate = { pos: 2.6, neg: 4.2, mod: 4, yes: 3, no: 3 }, speed = { pos: 0.8, neg: 1.0, mod: 1.1, yes: 1.1, no: 1.1 };
+      for (key in rate) {
+        if (target[key]) { S.clock[key] += dt * rate[key]; while (S.clock[key] >= 1) { S.clock[key] -= 1; S.spikes.push({ w: key, u: 0 }); } }
+      }
+      for (var i = S.spikes.length - 1; i >= 0; i--) {
+        var sp = S.spikes[i];
+        sp.u += dt * speed[sp.w];
+        if (sp.u >= 1 || (sp.w === 'neg' && S.on.mod && sp.u > GATE_U)) { S.spikes.splice(i, 1); continue; }
+        var p = G[sp.w], q = bez(p[0], p[1], p[2], p[3], sp.u);
+        ctx.fillStyle = colour[sp.w]; ctx.beginPath(); ctx.arc(q[0], q[1], lw * 1.7, 0, 7); ctx.fill();
+      }
+    }
+
+    // gate
+    ctx.strokeStyle = rgba(COL.cyan, 0.3 + 0.7 * L.mod); ctx.lineWidth = lw * 1.4;
+    ctx.beginPath(); ctx.moveTo(G.gate[0] - G.r * 0.3, G.gate[1]); ctx.lineTo(G.gate[0] + G.r * 0.3, G.gate[1]); ctx.stroke();
+    ctx.fillStyle = L.mod > 0.5 ? COL.cyan : COL.bg; ctx.lineWidth = lw * 0.8;
+    ctx.beginPath(); ctx.arc(G.gate[0] + G.r * 0.34, G.gate[1], lw * 2, 0, 7); ctx.fill(); ctx.stroke();
+    if (L.mod > 0.5 && S.on.neg) {
+      var gs = Math.round(U * 1.75);
+      ctx.font = '700 ' + gs + 'px ' + COL.label; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = COL.cyan;
+      cfg.gate.forEach(function (line, n) { ctx.fillText(line, G.gate[0] + G.r * 0.3, G.gate[1] + gs * (1.15 + n * 1.08)); });
+    }
+
+    // hub
+    ctx.beginPath(); ctx.arc(G.hub[0], G.hub[1], G.r, 0, 7);
+    ctx.fillStyle = COL.bg; ctx.fill();
+    ctx.fillStyle = rgba(COL.gold, 0.22 * L.yes); ctx.fill();
+    ctx.fillStyle = rgba(cfg.neg, 0.22 * L.no); ctx.fill();
+    ctx.strokeStyle = COL.white; ctx.lineWidth = lw; ctx.stroke();
+    var hs = Math.round(Math.min(G.r * (cfg.hub.length > 1 ? 0.34 : 0.36), U * 2));
+    ctx.font = '900 ' + hs + 'px ' + COL.display; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = COL.white;
+    cfg.hub.forEach(function (line, n) { ctx.fillText(line, G.hub[0], G.hub[1] + 1 + (n - (cfg.hub.length - 1) / 2) * hs * 1.05); });
+
+    // outputs
+    function pill(x, label, c, a) {
+      var x0 = x - G.pw / 2, y0 = G.py - G.ph / 2, r = G.ph / 2;
+      ctx.beginPath(); ctx.moveTo(x0 + r, y0); ctx.lineTo(x0 + G.pw - r, y0); ctx.arc(x0 + G.pw - r, G.py, r, -Math.PI / 2, Math.PI / 2);
+      ctx.lineTo(x0 + r, y0 + G.ph); ctx.arc(x0 + r, G.py, r, Math.PI / 2, Math.PI * 1.5); ctx.closePath();
+      ctx.fillStyle = rgba(c, a); ctx.fill();
+      ctx.strokeStyle = a > 0.5 ? c : '#4a4a4a'; ctx.lineWidth = lw * 0.9; ctx.stroke();
+      var size = Math.min(G.ph * 0.5, U * 2.3);
+      ctx.font = '900 ' + Math.round(size) + 'px ' + COL.display;
+      var tw = ctx.measureText(label).width;
+      if (tw > G.pw * 0.86) ctx.font = '900 ' + Math.round(size * G.pw * 0.86 / tw) + 'px ' + COL.display;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = a > 0.5 ? '#121212' : '#8c8c8c'; ctx.fillText(label, x, G.py + 1);
+    }
+    pill(G.yesX, cfg.yes, COL.gold, L.yes);
+    pill(G.noX, cfg.no, cfg.neg, L.no);
+  }
+
+  var last = performance.now();
+  function frame(now) {
+    var dt = Math.min(0.05, (now - last) / 1000); last = now;
+    drawSide(sides.fly, dt); drawSide(sides.board, dt);
+    requestAnimationFrame(frame);
+  }
+  decide(sides.fly); decide(sides.board);
+  var q = new URLSearchParams(location.search).get('preset');      // ?preset=nov12 | nov23 for deep links from the deck
+  if (q === 'nov12') preset(true, true, false);
+  if (q === 'nov23') preset(true, true, true);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

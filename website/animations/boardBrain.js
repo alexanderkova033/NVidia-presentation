@@ -72,9 +72,9 @@
   var GATE_U = 0.5;     // where the gate sits along W_NEG
 
   var SIDES = [
-    { ox: 0, title: 'FLY BRAIN', sub: 'taste circuit', hub: 'HUB', neg: PURPLE,
-      ins: [['SWEET'], ['BITTER'], ['HUNGER']], outs: ['FEED', 'REJECT'], tags: ['NOT HUNGRY', 'HUNGRY'] },
-    { ox: 640, title: 'THE BOARD', sub: 'November 2026', hub: 'BOARD', neg: RED,
+    { ox: 0, title: 'FLY BRAIN', sub: 'taste circuit', hub: ['DECIDES'], neg: PURPLE,
+      ins: [['SWEET'], ['BITTER'], ['HUNGER']], outs: ['EAT', 'REJECT'], tags: ['NOT HUNGRY', 'HUNGRY'] },
+    { ox: 640, title: 'THE BOARD', sub: 'November 2026', hub: ['BOARD', 'DECIDES'], neg: RED,
       ins: [['RECORD', 'PROFITS'], ['SCANDAL'], ['GOVERNMENT', 'PRESSURE']], outs: ['KEEP CEO', 'REMOVE CEO'], tags: ['NOV 12', 'NOV 23'] }
   ];
 
@@ -185,7 +185,8 @@
         ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2; ctx.stroke();
         ctx.strokeStyle = rgba(d > 0.5 ? GOLD : sd.neg, 0.7); ctx.lineWidth = 1.4;
         ctx.beginPath(); ctx.arc(HUB[0], HUB[1], HUB_R - 8, 0, 6.2832); ctx.stroke();
-        type(ctx, 600, 22, 1.5); ctx.textAlign = 'center'; ctx.fillStyle = WHITE; ctx.fillText(sd.hub, HUB[0] + 1, HUB[1] + 8);
+        type(ctx, 600, sd.hub.length > 1 ? 18 : 19, 1); ctx.textAlign = 'center'; ctx.fillStyle = WHITE;
+        sd.hub.forEach(function (line, n) { ctx.fillText(line, HUB[0] + 1, HUB[1] + 7 + (n - (sd.hub.length - 1) / 2) * 21); });
 
         // outputs + context tag
         pill(ctx, 170, OUT_Y, sd.outs[0], GOLD, d);

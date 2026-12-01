@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var Art = (window.Art = window.Art || {});
-  var BG = '#07080a', RED = '#ff2d55', GOLD = '#ffd60a', CYAN = '#18e0ff', WHITE = '#ffffff';
+  var BG = '#121212', RED = '#ff5a4e', GOLD = '#ffd60a', CYAN = '#6cc6ff', WHITE = '#ffffff';
   var SANS = '"Segoe UI","Helvetica Neue",Arial,sans-serif';
   var DW = 1280, DH = 720, LOOP = 10, T_STILL = 2.4, TAU = Math.PI * 2;
   var FLY = [470, 400], DROP = [606, 400], T_JUMP = 5.9;
@@ -142,7 +142,7 @@
       if (ra > 0) { type(ctx, 400, 28, 0.5); ctx.fillStyle = 'rgba(255,255,255,' + (0.85 * ra).toFixed(3) + ')'; ctx.fillText('reaction ≈ milliseconds', 472, 676); }
 
       // ---- inset: the mini circuit
-      ctx.fillStyle = 'rgba(7,8,10,0.9)'; ctx.fillRect(776, 24, 480, 316);
+      ctx.fillStyle = 'rgba(18,18,18,0.9)'; ctx.fillRect(776, 24, 480, 316);
       ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1; ctx.strokeRect(776.5, 24.5, 480, 316);
       type(ctx, 600, 18, 3); ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillText('INSIDE THE BRAIN', 800, 60);
       link(ctx, t, 878, 150, 1178, 150, GOLD, feeding, 0);
@@ -157,7 +157,7 @@
       ctx.restore();
       // ---- fade through black at the loop point
       var fade = still ? 0 : Math.max(1 - smooth(t / 0.6), smooth((t - 9.3) / 0.7));
-      if (fade > 0) { ctx.fillStyle = 'rgba(7,8,10,' + fade.toFixed(3) + ')'; ctx.fillRect(0, 0, DW, DH); }
+      if (fade > 0) { ctx.fillStyle = 'rgba(18,18,18,' + fade.toFixed(3) + ')'; ctx.fillRect(0, 0, DW, DH); }
       if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
     }
 

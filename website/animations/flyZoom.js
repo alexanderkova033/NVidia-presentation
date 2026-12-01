@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   var Art = (window.Art = window.Art || {});
-  var BG = '#07080a', GREEN = '#76ff03', GOLD = '#ffd60a', CYAN = '#18e0ff', WHITE = '#ffffff';
+  var BG = '#121212', GREEN = '#c6f36b', GOLD = '#ffd60a', CYAN = '#6cc6ff', WHITE = '#ffffff';
   var SANS = '"Segoe UI","Helvetica Neue",Arial,sans-serif';
   var DW = 1280, DH = 720, CX = 640, CY = 310, TAU = Math.PI * 2;
   var T_END = 9.0, T_STILL = 10.5, S_END = 420;
@@ -143,7 +143,7 @@
       // ---- the brain inside the head
       if (brainA > 0.01) {
         ctx.save(); ctx.translate(CX, CY); ctx.scale(sc, sc); ctx.translate(-fx, -fy);
-        ctx.fillStyle = 'rgba(118,255,3,' + (0.07 * brainA * (1 - smooth((t - 5.5) / 0.7))).toFixed(3) + ')';
+        ctx.fillStyle = 'rgba(198,243,107,' + (0.07 * brainA * (1 - smooth((t - 5.5) / 0.7))).toFixed(3) + ')';
         ctx.beginPath(); ctx.ellipse(0, -35, 0.42 * BS, 0.36 * BS, 0, 0, TAU); ctx.fill();
         ctx.beginPath(); ctx.ellipse(-0.74 * BS, -35, 0.2 * BS, 0.4 * BS, 0, 0, TAU); ctx.fill();
         ctx.beginPath(); ctx.ellipse(0.74 * BS, -35, 0.2 * BS, 0.4 * BS, 0, 0, TAU); ctx.fill();
@@ -153,7 +153,7 @@
           var p = BRAIN[i], px = CX + (p[0] - fx) * sc, py = CY + (p[1] - fy) * sc;
           if (px < -10 || px > DW + 10 || py < -10 || py > DH + 10) continue;
           var fire = !still && hash(i * 7.3 + tick) > 0.965;
-          ctx.fillStyle = fire ? WHITE : p[2] < 0.1 ? 'rgba(230,255,210,' + (0.9 * brainA).toFixed(3) + ')' : 'rgba(118,255,3,' + ((0.45 + 0.4 * p[2]) * brainA).toFixed(3) + ')';
+          ctx.fillStyle = fire ? WHITE : p[2] < 0.1 ? 'rgba(230,255,210,' + (0.9 * brainA).toFixed(3) + ')' : 'rgba(198,243,107,' + ((0.45 + 0.4 * p[2]) * brainA).toFixed(3) + ')';
           ctx.globalAlpha = fire ? brainA : 1;
           ctx.beginPath(); ctx.arc(px, py, fire ? rad * 1.7 : rad, 0, TAU); ctx.fill();
         }
@@ -168,7 +168,7 @@
         ctx.globalAlpha = neuA; ctx.lineCap = 'round';
         for (i = 0; i < DEND.length; i++) {
           var d = DEND[i];
-          ctx.strokeStyle = 'rgba(118,255,3,' + (0.95 - d[4] * 0.14).toFixed(3) + ')'; ctx.lineWidth = Math.max(0.8, 3.4 - d[4] * 0.6);
+          ctx.strokeStyle = 'rgba(198,243,107,' + (0.95 - d[4] * 0.14).toFixed(3) + ')'; ctx.lineWidth = Math.max(0.8, 3.4 - d[4] * 0.6);
           ctx.beginPath(); ctx.moveTo(d[0], d[1]); ctx.lineTo(d[2], d[3]); ctx.stroke();
         }
         ctx.strokeStyle = GREEN; ctx.lineWidth = 2.6;
@@ -188,9 +188,9 @@
           }
         }
         // soma
-        ctx.fillStyle = '#12240a'; ctx.strokeStyle = GREEN; ctx.lineWidth = 2.4;
+        ctx.fillStyle = '#232b17'; ctx.strokeStyle = GREEN; ctx.lineWidth = 2.4;
         ctx.beginPath(); ctx.arc(SOMA[0], SOMA[1], SOMA_R, 0, TAU); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = 'rgba(118,255,3,0.35)'; ctx.beginPath(); ctx.arc(SOMA[0] - 4, SOMA[1] - 3, 11, 0, TAU); ctx.fill();
+        ctx.fillStyle = 'rgba(198,243,107,0.35)'; ctx.beginPath(); ctx.arc(SOMA[0] - 4, SOMA[1] - 3, 11, 0, TAU); ctx.fill();
         // the spike
         if (su > 0 && su < 1) {
           for (i = 0; i < 14; i++) {

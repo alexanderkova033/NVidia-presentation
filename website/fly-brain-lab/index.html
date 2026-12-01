@@ -6,105 +6,175 @@
 <title>Fly Brain Lab — Can wiring make a decision?</title>
 <link rel="stylesheet" href="../shared/theme.css">
 <style>
+  :root { --u: min(1vw, 1.78vh); --purple: #b98cff; }
   body { overflow: hidden; }
+  [hidden] { display: none !important; }
   .app { display: grid; grid-template-rows: auto 1fr auto; height: 100vh; }
-  header { display: flex; align-items: center; gap: 1.2rem; padding: .6rem 1.2rem; border-bottom: 2px solid #1d2026; }
-  header h1 { margin: 0; font-size: clamp(22px, 3vw, 44px); }
-  header .facts { color: var(--dim); font-size: clamp(11px, 1vw, 15px); line-height: 1.3; margin-left: auto; text-align: right; }
-  header .facts b { color: var(--green); }
-  header a.back { font-family: var(--display); text-decoration: none; font-size: 18px; }
-  main { display: grid; grid-template-columns: 1fr 1.05fr; min-height: 0; }
+
+  /* 1. top: where you are, and the question */
+  .top { padding: calc(var(--u)*1.1) calc(var(--u)*2.4) calc(var(--u)*1); }
+  .top header { display: flex; align-items: baseline; gap: calc(var(--u)*1.6); }
+  .top a.back { font-family: var(--label); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; text-decoration: none; font-size: calc(var(--u)*1.5); }
+  .crumb { font-family: var(--label); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: calc(var(--u)*1.8); color: #c4c4c4; }
+  .q { margin: calc(var(--u)*0.5) 0 0; font-family: var(--display); font-weight: 900; font-size: calc(var(--u)*3); line-height: 1.1; }
+
+  /* 3. bottom: the console. One line of result or instruction, then step, answers, and the one action button */
+  .console { border-top: 2px solid #2a2a2a; padding: calc(var(--u)*0.8) calc(var(--u)*2.4) calc(var(--u)*0.5); display: grid; gap: calc(var(--u)*0.7); }
+  .strip { min-height: calc(var(--u)*5.2); display: flex; align-items: center; }   /* room for two lines, so the layout never jumps */
+  .strip .tip { margin: 0; font-size: calc(var(--u)*2.1); color: #e6e6e6; }
+  .res { display: flex; align-items: baseline; gap: calc(var(--u)*1.2); min-width: 0; }
+  .res .lab { white-space: nowrap; font-family: var(--label); font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); font-size: calc(var(--u)*1.7); }
+  .res .word { white-space: nowrap; font-family: var(--display); font-weight: 900; font-size: calc(var(--u)*3.6); line-height: 1; }
+  .res .why { margin: 0; font-size: calc(var(--u)*1.95); line-height: 1.2; color: #e6e6e6; }
+  .bar { display: grid; grid-template-columns: minmax(0, 1.15fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.45fr); gap: calc(var(--u)*1); align-items: stretch; }
+  .stepLabel { display: flex; align-items: center; font-family: var(--label); font-weight: 700; letter-spacing: .04em; font-size: calc(var(--u)*2.2); line-height: 1.1; color: var(--green); }
+  .ans { font-family: var(--label); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; font-size: calc(var(--u)*2.3); line-height: 1.05;
+         min-height: calc(var(--u)*5.2); padding: .15em .6em; display: flex; align-items: center; justify-content: center; gap: .5em;
+         color: #fff; background: transparent; border: 3px solid #7a7a7a; border-radius: 4px; cursor: pointer; }
+  .ans[aria-pressed="true"] { background: #fff; border-color: #fff; color: #121212; }
+  .ans.right { background: transparent; border-color: var(--green); color: var(--green); }
+  .ans.wrong { background: transparent; border-color: var(--red); color: var(--red); }
+  .ans.other { border-color: #3a3a3a; color: #6a6a6a; }
+  .ans:disabled { cursor: default; }
+  .ans:focus-visible, .go:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .ans .mark { font-family: var(--display); font-weight: 900; }
+  .slot { display: flex; align-items: stretch; }
+  .go { width: 100%; font-size: calc(var(--u)*2.2); white-space: nowrap; padding: .3em .6em; letter-spacing: .08em; }
+  .go:disabled { background: #3a3a3a; color: #9a9a9a; cursor: default; transform: none; filter: none; }
+  @keyframes appear { 0% { transform: scale(.92); } 45% { transform: scale(1.06); } 100% { transform: scale(1); } }
+  .go.appear { animation: appear .5s ease-out 1; }
+  .foot { display: flex; justify-content: flex-end; padding: 0 calc(var(--u)*2.4) calc(var(--u)*0.6); }
+  .linkBtn { background: none; border: 0; padding: .2em 0; color: #b8b8b8; text-decoration: underline; font: inherit; font-size: calc(var(--u)*1.6); cursor: pointer; }
+  .linkBtn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+  /* 2. middle: the fly and its brain */
+  main { display: grid; grid-template-columns: 1fr 1.05fr; min-height: 0; border-top: 2px solid #2a2a2a; }
   .pane { position: relative; min-height: 0; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  #brainPane { border-left: 2px solid #1d2026; }
-  .bigstate {
-    position: absolute; top: 2%; left: 0; right: 0; text-align: center; pointer-events: none;
-    font-size: clamp(44px, 8vw, 130px); z-index: 2; transition: color .15s;
-  }
-  .rt { position: absolute; bottom: 3%; left: 0; right: 0; text-align: center; font-family: var(--display);
-        font-size: clamp(18px, 2.4vw, 36px); color: var(--red); z-index: 2; min-height: 1.2em; }
-  .paneLabel { position: absolute; top: 10px; left: 14px; z-index: 2; }
+  #brainPane { border-left: 2px solid #2a2a2a; display: flex; flex-direction: column; }
+  .wires { position: relative; flex: 1; min-height: 0; }
+  .bigstate { position: absolute; top: 2%; left: 0; right: 0; text-align: center; pointer-events: none; font-size: clamp(44px, 8vw, 130px); z-index: 2; }
+  .rt { position: absolute; bottom: 3%; left: 0; right: 0; text-align: center; font-family: var(--display); font-weight: 900;
+        font-size: calc(var(--u)*2.5); color: var(--red); z-index: 2; min-height: 1.2em; }
+  .paneLabel { position: absolute; top: calc(var(--u)*0.8); left: calc(var(--u)*1); z-index: 2; }
+
+  /* the brain panel, in the same language as the "Flip the decision" page */
+  .brainHead { margin: 0; padding: calc(var(--u)*1) calc(var(--u)*1.6) 0; font-family: var(--display); font-weight: 900; font-size: calc(var(--u)*2.1); line-height: 1; }
+  .brainHead small { font-family: var(--label); font-weight: 600; font-size: .58em; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; margin-left: .6em; }
+  .signals { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: calc(var(--u)*1); padding: calc(var(--u)*0.8) calc(var(--u)*1.6) 0; }
+  .sig { --c: var(--gold); position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; text-align: center;
+         font-family: var(--label); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; line-height: 1.05; font-size: calc(var(--u)*2);
+         min-height: calc(var(--u)*5.4); padding: .95em .3em .2em; color: #9a9a9a; border: 2px solid #4a4a4a; border-radius: 4px; }
+  .sig .sign { position: absolute; left: .35em; top: .3em; font-family: var(--display); font-weight: 900; font-size: 1.2em; line-height: .7; color: var(--c); }
+  .sig .state { position: absolute; right: .55em; top: .5em; font-size: .62em; letter-spacing: .14em; }
+  .sig.on { background: var(--c); border-color: var(--c); color: #121212; }
+  .sig.on .sign { color: #121212; }
+  .sig.neg { --c: var(--purple); } .sig.mod { --c: var(--cyan); } .sig.danger { --c: var(--red); }
+  .wires { margin-bottom: calc(var(--u)*1); }
+
+  /* the verdict, stamped over the scene */
+  .stamp { position: absolute; left: 2.5%; top: 15%; z-index: 3; transform-origin: 0 50%; transform: rotate(-4deg); white-space: nowrap; pointer-events: none;   /* top-left corner: clear of the fly */
+           font-family: var(--display); font-weight: 900; font-size: calc(var(--u)*3.3); line-height: 1; letter-spacing: .01em;
+           padding: .14em .32em .18em; border: calc(var(--u)*0.4) solid currentColor; border-radius: calc(var(--u)*0.4); background: rgba(18,18,18,.9); }
+  @keyframes stampIn { 0% { transform: rotate(-4deg) scale(2); opacity: 0; } 60% { transform: rotate(-4deg) scale(.94); opacity: 1; } 100% { transform: rotate(-4deg) scale(1); opacity: 1; } }
+  .stamp.in { animation: stampIn .34s cubic-bezier(.2,.8,.3,1) 1; }
+  .app:not(.guided) .stamp { display: none; }
+
   .legend { position: absolute; left: 12px; bottom: 6px; z-index: 2; margin: 0; padding: 4px 9px; list-style: none;
-    font: 11.5px/1.4 system-ui, sans-serif; color: #b6bcc3; background: rgba(7,8,10,.82); border: 1px solid #232830; }
+    font: 13px/1.4 system-ui, sans-serif; color: #c4c4c4; background: rgba(18,18,18,.86); border: 1px solid #333; }
   .legend li { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
   .legend i { flex: none; width: 22px; height: 0; display: inline-block; }
-  .legend .n { width: 10px; height: 10px; margin: 0 6px; border-radius: 50%; background: #76ff03; border: 1.5px solid #fff; }
-  .legend .e { border-top: 2px solid #76ff03; }
-  .legend .h { border-top: 2px dashed #ff2d55; }
-  .legend .s { width: 5px; height: 5px; margin: 0 8.5px; border-radius: 50%; background: #d8ffb0; }
-  .hint { position: absolute; bottom: 10px; right: 14px; color: var(--dim); font-size: 13px; z-index: 2; }
-  footer { display: flex; flex-wrap: wrap; gap: .8rem 1.4rem; align-items: center; padding: .6rem 1.2rem; border-top: 2px solid #1d2026; }
+  .legend .n { width: 10px; height: 10px; margin: 0 6px; border-radius: 50%; background: var(--green); border: 1.5px solid #fff; }
+  .legend .e { border-top: 2px solid var(--green); }
+  .legend .h { border-top: 2px dashed var(--red); }
+  .legend .s { width: 5px; height: 5px; margin: 0 8.5px; border-radius: 50%; background: #e9ffc4; }
+  .hint { position: absolute; bottom: 10px; right: 14px; color: var(--dim); font-size: 14px; z-index: 2; }
+  footer { display: flex; flex-wrap: wrap; gap: .8rem 1.4rem; align-items: center; padding: .6rem 1.2rem; border-top: 2px solid #2a2a2a; }
   .ctl { display: flex; flex-direction: column; gap: 2px; min-width: 130px; }
-  .ctl label { font-family: var(--display); text-transform: uppercase; font-size: 16px; letter-spacing: .03em; }
+  .ctl label { font-family: var(--label); font-weight: 700; text-transform: uppercase; font-size: 17px; letter-spacing: .06em; }
   .ctl input[type=range] { accent-color: var(--green); width: 150px; }
-  .ctl.sug label { color: var(--gold); } .ctl.bit label { color: #c77dff; } .ctl.hung label { color: var(--cyan); }
-  footer .btn { font-size: 18px; }
-  footer .spacer { flex: 1; }
+  .ctl.sug label { color: var(--gold); } .ctl.bit label { color: var(--purple); } .ctl.hung label { color: var(--cyan); }
+  footer .btn { font-size: 17px; }
 
-  /* Experiment card */
-  #exp {
-    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 20;
-    width: min(900px, 92vw); background: #0d0f12; border: 3px solid var(--green);
-    box-shadow: 0 0 0 9999px rgba(0,0,0,.72), 0 0 60px rgba(118,255,3,.35); padding: clamp(18px, 3vw, 40px);
-  }
-  #exp.hidden { display: none; }
-  #exp.mini { top: auto; bottom: 86px; transform: translateX(-50%); box-shadow: 0 0 40px rgba(118,255,3,.25); padding: 14px 22px; width: min(760px, 92vw); }
-  #exp.mini .q, #exp.mini .opts, #exp.mini .setup { display: none; }
-  #exp h2 { margin: .25em 0 .1em; font-size: clamp(34px, 5vw, 76px); }
-  #exp .setup { font-size: clamp(16px, 1.7vw, 24px); color: #d6d9dd; margin: .4em 0 .8em; }
-  #exp .q { font-family: var(--display); font-size: clamp(22px, 2.8vw, 42px); color: var(--gold); margin: .2em 0 .5em; }
-  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1em; }
-  .opt { font-family: var(--display); text-transform: uppercase; font-size: clamp(18px, 2.2vw, 32px); padding: .5em .7em; color: #000; display: flex; gap: .5em; align-items: center; }
-  .opt span { font-size: .8em; opacity: .8; }
-  .result { font-size: clamp(16px, 1.7vw, 24px); }
-  .result .verdict { font-family: var(--display); font-size: clamp(34px, 5vw, 72px); line-height: 1; margin: .1em 0 .2em; }
-  .result .science { border-left: 6px solid var(--green); padding: .3em .8em; background: #13171c; margin-top: .6em; }
-  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  /* what each mode shows */
+  .app.guided footer, .app.guided .legend, .app.guided .hint, .app.guided .bigstate, .app.guided .brainLabel { display: none; }
+  .app:not(.guided) .console, .app:not(.guided) .brainHead { display: none; }
+  .app:not(.guided) .wires { margin-bottom: 0; }
+
   @keyframes shake { 0%,100%{transform:translate(0,0)} 20%{transform:translate(-8px,3px)} 40%{transform:translate(7px,-4px)} 60%{transform:translate(-5px,2px)} 80%{transform:translate(4px,-2px)} }
   .shake { animation: shake .35s; }
-  @media (max-width: 800px) { main { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; } #brainPane { border-left: 0; border-top: 2px solid #1d2026; } body { overflow: auto; } }
+  @media (max-aspect-ratio: 1/1) {                       /* portrait: stack the fly above its brain */
+    :root { --u: 1.9vw; }
+    body { overflow: auto; }
+    .app { height: auto; min-height: 100vh; }
+    main { grid-template-columns: 1fr; }
+    #arenaPane { height: 44vh; }
+    .wires { flex: none; height: 44vh; }
+    #brainPane { border-left: 0; border-top: 2px solid #2a2a2a; }
+    .bar { grid-template-columns: 1fr; }
+    .res { flex-wrap: wrap; }
+  }
 </style>
 </head>
-<body class="scanlines">
-<div class="app">
-  <header>
-    <a class="back" href="../index.html">◀ HOME</a>
-    <h1 class="display">Fly Brain <span class="green glow-green">Lab</span></h1>
-    <div class="facts">Real fly brain: <b>139,255 neurons</b> · <b>~50 million</b> connections (FlyWire, 2024)<br>
-      This model: <b>15 neuron groups</b> wired like the real circuits · same rule: <b>wiring → decision</b></div>
-  </header>
+<body>
+<div class="app guided" id="app">
+  <section class="top">
+    <header>
+      <a class="back" href="../index.html">&#9664; Home</a>
+      <span class="crumb" id="crumb">Experiment 1 of 5</span>
+    </header>
+    <p class="q" id="q"></p>
+  </section>
+
   <main>
     <section class="pane" id="arenaPane">
       <span class="tag green paneLabel">The fly</span>
       <div class="bigstate display" id="bigstate">WALKING</div>
       <canvas id="arena"></canvas>
+      <div class="stamp" id="stamp" hidden></div>
       <div class="rt" id="rt"></div>
     </section>
     <section class="pane" id="brainPane">
-      <span class="tag paneLabel">Its brain · live spikes</span>
-      <canvas id="brain"></canvas>
-      <ul class="legend" aria-label="Legend">
-        <li><i class="n"></i>neuron (brighter = firing more)</li>
-        <li><i class="e"></i>green line: excites</li>
-        <li><i class="h"></i>red dashed: inhibits</li>
-        <li><i class="s"></i>dots = spikes travelling</li>
-      </ul>
-      <div class="hint">Click a neuron to ✂ cut it</div>
+      <h2 class="brainHead">Inside its brain</h2>
+      <div class="wires" id="wires">
+        <span class="tag paneLabel brainLabel">Its brain &middot; live spikes</span>
+        <canvas id="brain"></canvas>
+        <ul class="legend" aria-label="Legend">
+          <li><i class="n"></i>neuron (brighter = firing more)</li>
+          <li><i class="e"></i>green line: excites</li>
+          <li><i class="h"></i>red dashed: inhibits</li>
+          <li><i class="s"></i>dots = spikes travelling</li>
+        </ul>
+        <div class="hint">Click a neuron to cut it</div>
+      </div>
     </section>
   </main>
-  <footer>
-    <div class="ctl sug"><label for="sug">🍬 Sugar</label><input id="sug" type="range" min="0" max="1" step="0.05" value="0"></div>
-    <div class="ctl bit"><label for="bit">🧪 Bitter</label><input id="bit" type="range" min="0" max="1" step="0.05" value="0"></div>
-    <div class="ctl hung"><label for="hung">Fed ↔ Starving</label><input id="hung" type="range" min="0" max="1" step="0.05" value="0.5"></div>
-    <button class="btn red" id="loomBtn" title="Key: S">🦅 Shadow attack</button>
-    <button class="btn ghost" id="dustBtn" title="Key: D">💨 Dust</button>
-    <button class="btn ghost" id="healBtn">Heal all cuts</button>
-    <span class="spacer"></span>
-    <button class="btn" id="expBtn">🧪 Experiments</button>
-  </footer>
-</div>
 
-<div id="exp" class="hidden" role="dialog" aria-live="polite"></div>
+  <div class="bottom">
+    <section class="console" id="console">
+      <div class="strip" aria-live="polite">
+        <p class="tip" id="tip"></p>
+        <div class="res" id="res" hidden><span class="lab">The fly will</span><span class="word" id="word"></span><p class="why" id="why"></p></div>
+      </div>
+      <div class="bar">
+        <div class="stepLabel" id="stepLabel">Step 1: the class votes</div>
+        <button class="ans" type="button" aria-pressed="false"></button>
+        <button class="ans" type="button" aria-pressed="false"></button>
+        <button class="ans" type="button" aria-pressed="false"></button>
+        <div class="slot" id="slot"></div>
+      </div>
+    </section>
+    <footer>
+      <div class="ctl sug"><label for="sug">Sugar</label><input id="sug" type="range" min="0" max="1" step="0.05" value="0"></div>
+      <div class="ctl bit"><label for="bit">Bitter</label><input id="bit" type="range" min="0" max="1" step="0.05" value="0"></div>
+      <div class="ctl hung"><label for="hung">Fed &harr; starving</label><input id="hung" type="range" min="0" max="1" step="0.05" value="0.5"></div>
+      <button class="btn red" id="loomBtn" title="Key: S" type="button">Shadow attack</button>
+      <button class="btn ghost" id="dustBtn" title="Key: D" type="button">Dust</button>
+      <button class="btn ghost" id="healBtn" type="button">Heal all cuts</button>
+    </footer>
+    <div class="foot"><button class="linkBtn" id="modeBtn" type="button">Explore the whole brain</button></div>
+  </div>
+</div>
 
 <script src="fly-sim.js"></script>
 <script>
@@ -116,10 +186,10 @@
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const BEH = {
-    WALK:  { word: "WALKING",  color: "#18e0ff" },
+    WALK:  { word: "WALKING",  color: "#6cc6ff" },
     FEED:  { word: "FEEDING",  color: "#ffd60a" },
-    ESC:   { word: "ESCAPE!",  color: "#ff2d55" },
-    GROOM: { word: "GROOMING", color: "#76ff03" },
+    ESC:   { word: "ESCAPE!",  color: "#ff5a4e" },
+    GROOM: { word: "GROOMING", color: "#c6f36b" },
   };
 
   // ---------- stimulus state ----------
@@ -159,7 +229,6 @@
     const big = $("bigstate");
     big.textContent = BEH[b].word;
     big.style.color = BEH[b].color;
-    big.style.textShadow = `0 0 30px ${BEH[b].color}`;
     if (b === "ESC") {
       if (!reduced) { $("arenaPane").classList.remove("shake"); void $("arenaPane").offsetWidth; $("arenaPane").classList.add("shake"); }
       if (loomStart >= 0 && !reactionShown) {
@@ -197,13 +266,15 @@
   const outEdges = {};
   EDGES.forEach(([a, b, w]) => (outEdges[a] = outEdges[a] || []).push({ b, w }));
 
-  function drawBrain() {
+  const CMD_COL = { FEED: "#ffd60a", WALK: "#6cc6ff", ESC: "#ff5a4e", GROOM: "#c6f36b" };
+  function drawBrain(dt) {
+    if (MODE === "guided") return drawGuided(dt || 0.016);
     const { ctx, w, h } = B;
     ctx.clearRect(0, 0, w, h);
     const R = Math.max(14, Math.min(w, h) * 0.04);
     // column titles
-    ctx.font = `${Math.max(12, R * 0.75)}px Anton, Impact, sans-serif`;
-    ctx.textAlign = "center"; ctx.fillStyle = "#5c636b";
+    ctx.font = `${Math.max(12, R * 0.75)}px "Archivo Narrow", "Arial Narrow", sans-serif`;
+    ctx.textAlign = "center"; ctx.fillStyle = "#8c8c8c";
     ["SENSES", "HUBS", "ACTIONS"].forEach((t, i) => ctx.fillText(t, [0.13, 0.5, 0.87][i] * w, h * 0.12));
     // edges
     for (const [a, b, wgt] of EDGES) {
@@ -211,7 +282,7 @@
       const exc = wgt > 0;
       const act = Math.min(1, FlySim.rate(sim, a) * 2);
       const cut = sim.lesion[sim.idx[a]];
-      ctx.strokeStyle = cut ? "rgba(90,90,90,.25)" : exc ? `rgba(118,255,3,${0.12 + act * 0.6})` : `rgba(255,45,85,${0.1 + act * 0.6})`;
+      ctx.strokeStyle = cut ? "rgba(90,90,90,.25)" : exc ? `rgba(198,243,107,${0.12 + act * 0.6})` : `rgba(255,90,78,${0.1 + act * 0.6})`;
       ctx.lineWidth = 1 + Math.min(3, Math.abs(wgt)) * (0.5 + act);
       ctx.setLineDash(exc ? [] : [5, 5]);
       ctx.beginPath();
@@ -229,22 +300,21 @@
       const cx = same ? p.x + R * 3.2 : (p.x + q.x) / 2, cy = (p.y + q.y) / 2, t = pt.t;
       const x = (1 - t) * (1 - t) * p.x + 2 * (1 - t) * t * cx + t * t * q.x;
       const y = (1 - t) * (1 - t) * p.y + 2 * (1 - t) * t * cy + t * t * q.y;
-      ctx.fillStyle = pt.exc ? "#d8ffb0" : "#ff8aa3";
+      ctx.fillStyle = pt.exc ? "#e9ffc4" : "#ffb0a8";
       ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 7); ctx.fill();
     }
     // nodes
     NODES.forEach((n, i) => {
       const p = pos[n.id], r = sim.rate[i], cut = sim.lesion[i];
-      const base = n.color || (n.kind === "mod" ? "#18e0ff" : n.kind === "sense" ? "#ffffff" : "#76ff03");
+      const base = CMD_COL[n.id] || (n.kind === "mod" ? "#6cc6ff" : n.kind === "sense" ? "#ffffff" : "#c6f36b");
       const glow = Math.min(1, r * 1.8);
       const rad = R * (n.kind === "cmd" ? 1.25 : n.kind === "inter" ? 0.8 : 1) * (1 + glow * 0.25);
-      if (!cut) { ctx.shadowColor = base; ctx.shadowBlur = 8 + glow * 40; }
-      ctx.fillStyle = cut ? "#222" : mix("#15181d", base, 0.15 + glow * 0.85);
+      ctx.fillStyle = cut ? "#2a2a2a" : mix("#121212", base, 0.15 + glow * 0.85);
       ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, 7); ctx.fill();
       ctx.shadowBlur = 0;
-      ctx.lineWidth = 2.5; ctx.strokeStyle = cut ? "#ff2d55" : base; ctx.stroke();
+      ctx.lineWidth = 2.5; ctx.strokeStyle = cut ? "#ff5a4e" : base; ctx.stroke();
       if (cut) {
-        ctx.strokeStyle = "#ff2d55"; ctx.lineWidth = 4; ctx.beginPath();
+        ctx.strokeStyle = "#ff5a4e"; ctx.lineWidth = 4; ctx.beginPath();
         ctx.moveTo(p.x - rad * .7, p.y - rad * .7); ctx.lineTo(p.x + rad * .7, p.y + rad * .7);
         ctx.moveTo(p.x + rad * .7, p.y - rad * .7); ctx.lineTo(p.x - rad * .7, p.y + rad * .7); ctx.stroke();
       }
@@ -253,16 +323,16 @@
       ctx.textAlign = n.col === 0 ? "left" : n.col === 1 ? "center" : "right";
       const lx = n.col === 0 ? p.x - rad : n.col === 1 ? p.x : p.x + rad;
       const ly = p.y + rad + Math.max(12, R * 0.7);
-      ctx.fillStyle = cut ? "#ff2d55" : n.kind === "cmd" ? base : "#e8eaed";
-      ctx.font = `${n.kind === "cmd" ? Math.max(15, R * 0.95) : Math.max(11, R * 0.62)}px ${n.kind === "cmd" ? "Anton, Impact" : "system-ui"}, sans-serif`;
-      ctx.fillText(cut ? "✂ " + n.label : n.label, lx, ly);
+      ctx.fillStyle = cut ? "#ff5a4e" : n.kind === "cmd" ? base : "#e8eaed";
+      ctx.font = `${n.kind === "cmd" ? Math.max(15, R * 0.95) : Math.max(11, R * 0.62)}px ${n.kind === "cmd" ? '"Archivo", "Arial Black"' : "system-ui"}, sans-serif`;
+      ctx.fillText(cut ? n.label + " (cut)" : n.label, lx, ly);
       ctx.fillStyle = "#7b828a"; ctx.font = `${Math.max(10, R * 0.5)}px system-ui, sans-serif`;
       ctx.fillText(n.sub, lx, ly + Math.max(11, R * 0.62));
       // activity bar for commands
       if (n.kind === "cmd" && !right) {} // (all cmds are right column)
       if (n.kind === "cmd") {
         const bw = R * 3.2, bx = p.x - rad - bw - 8, by = p.y - 4;
-        ctx.fillStyle = "#1a1d22"; ctx.fillRect(bx, by, bw, 8);
+        ctx.fillStyle = "#2a2a2a"; ctx.fillRect(bx, by, bw, 8);
         ctx.fillStyle = base; ctx.fillRect(bx + bw - bw * Math.min(1, r * 1.6), by, bw * Math.min(1, r * 1.6), 8);
       }
     });
@@ -272,19 +342,10 @@
     const ch = (s) => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t);
     return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
   }
-  $("brain").addEventListener("click", (e) => {
-    const rc = e.currentTarget.getBoundingClientRect(), x = e.clientX - rc.left, y = e.clientY - rc.top;
-    const R = Math.max(14, Math.min(B.w, B.h) * 0.04) * 1.6;
-    for (const n of NODES) {
-      const p = pos[n.id];
-      if (Math.hypot(p.x - x, p.y - y) < R) { FlySim.setLesion(sim, n.id, !sim.lesion[sim.idx[n.id]]); break; }
-    }
-  });
-
   // ---------- fly drawing ----------
   const fly = { x: 0.5, y: 0.55, heading: -Math.PI / 2, speed: 0, turn: 0, z: 1, phase: 0, away: 0 };
   const dustParts = [];
-  const FLY_SCALE = 0.0038, FEED_REACH = 0.25;   // fly size (x arena size) and head-to-droplet standoff
+  const FLY_SCALE = 0.0043, FEED_REACH = 0.28;   // fly size (x arena size) and head-to-droplet standoff
   function updateFly(dt) {
     const b = sim.behavior;
     fly.phase += dt * (b === "WALK" ? 14 : b === "GROOM" ? 18 : 6);
@@ -310,7 +371,7 @@
     }
     if (b === "FEED" && fly.away < 0.05) {
       // walk to the droplet then stop
-      const tx = 0.5, ty = 0.55 - 0.07 + FEED_REACH, dx = tx - fly.x, dy = ty - fly.y, d = Math.hypot(dx, dy);
+      const tx = 0.5, ty = 0.55 - DROP_UP + FEED_REACH, dx = tx - fly.x, dy = ty - fly.y, d = Math.hypot(dx, dy);
       if (d > 0.01) { fly.heading = lerpAngle(fly.heading, Math.atan2(-(dy), -(dx)) + Math.PI, dt * 6); fly.x += dx / d * 0.1 * dt; fly.y += dy / d * 0.1 * dt; }
       else fly.heading = lerpAngle(fly.heading, -Math.PI / 2, dt * 4);
     }
@@ -319,37 +380,86 @@
   }
   function lerpAngle(a, b, t) { let d = ((b - a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; return a + d * Math.min(1, t); }
 
+  // A generic bird seen from below (head towards -y); used for the shadow in the scene and for the SHADOW icon.
+  function birdPath(ctx) {
+    ctx.beginPath();
+    ctx.moveTo(0, -70);
+    ctx.bezierCurveTo(16, -60, 18, -30, 22, -22);
+    ctx.bezierCurveTo(90, -40, 170, -20, 230, 30);
+    ctx.bezierCurveTo(150, 22, 80, 30, 24, 36);
+    ctx.bezierCurveTo(20, 60, 34, 96, 40, 118);
+    ctx.lineTo(0, 100); ctx.lineTo(-40, 118);
+    ctx.bezierCurveTo(-34, 96, -20, 60, -24, 36);
+    ctx.bezierCurveTo(-80, 30, -150, 22, -230, 30);
+    ctx.bezierCurveTo(-170, -20, -90, -40, -22, -22);
+    ctx.bezierCurveTo(-18, -30, -16, -60, 0, -70);
+    ctx.closePath();
+  }
+  const DROP_UP = 0.16;       // the droplet sits this far (x dish size) above the dish centre
+  // The scene: a glass petri dish on a lab bench, the droplet, the fly, and what is happening to it.
   function drawArena() {
     const { ctx, w, h } = A;
     ctx.clearRect(0, 0, w, h);
-    const S = Math.min(w, h);
-    // arena floor
-    const cx = w / 2, cy = h * 0.55;
-    const g = ctx.createRadialGradient(cx, cy, S * 0.05, cx, cy, S * 0.46);
-    g.addColorStop(0, "#1b2027"); g.addColorStop(1, "#0b0d10");
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, S * 0.44, 0, 7); ctx.fill();
-    ctx.strokeStyle = "#232830"; ctx.lineWidth = 3; ctx.stroke();
-    // droplet: labelled, sits just in front of the feeding fly's head
+    const S = Math.min(w, h), cx = w / 2, cy = h * 0.55, R = S * 0.45;
+    // bench: a dark top with faint seams, and the dish's soft shadow on it
+    const bench = ctx.createLinearGradient(0, 0, 0, h);
+    bench.addColorStop(0, "#1b1b1b"); bench.addColorStop(1, "#131313");
+    ctx.fillStyle = bench; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "rgba(255,255,255,0.045)"; ctx.lineWidth = 1; ctx.beginPath();
+    for (let y = cy - S * 0.62; y < h; y += S * 0.31) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+    ctx.stroke();
+    const sh = ctx.createRadialGradient(cx + R * 0.05, cy + R * 0.09, R * 0.8, cx + R * 0.05, cy + R * 0.09, R * 1.16);
+    sh.addColorStop(0, "rgba(0,0,0,0.55)"); sh.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(cx + R * 0.05, cy + R * 0.09, R * 1.16, 0, 7); ctx.fill();
+    // dish: glass floor, double rim, highlights
+    const floor = ctx.createRadialGradient(cx - R * 0.25, cy - R * 0.3, R * 0.05, cx, cy, R);
+    floor.addColorStop(0, "#35383b"); floor.addColorStop(1, "#202224");
+    ctx.fillStyle = floor; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
+    ctx.strokeStyle = "rgba(214,232,242,0.5)"; ctx.lineWidth = Math.max(3, S * 0.012); ctx.stroke();
+    ctx.strokeStyle = "rgba(214,232,242,0.2)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, R * 0.955, 0, 7); ctx.stroke();
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = Math.max(2, S * 0.008);
+    ctx.beginPath(); ctx.arc(cx, cy, R, -2.62, -2.05); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.3)"; ctx.beginPath(); ctx.arc(cx, cy, R, 0.55, 0.85); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.07)"; ctx.lineWidth = S * 0.035; ctx.beginPath(); ctx.arc(cx, cy, R * 0.84, -2.55, -2.12); ctx.stroke();
+
+    // droplet, just in front of where the feeding fly's head will be
+    const fx = (fly.x - 0.5) * S + w / 2, fy = (fly.y - 0.55) * S + cy;
     if (stim.sug > 0 || stim.bit > 0) {
-      const dx = w * 0.5, dy = cy - S * 0.07;
+      const dx = w * 0.5, dy = cy - S * DROP_UP;
       const both = stim.bit > 0 && stim.sug > 0;
       const col = mix("#ffd60a", "#b14cff", stim.bit / Math.max(0.01, stim.sug + stim.bit));
-      const rr = S * (0.022 + 0.02 * Math.max(stim.sug, stim.bit));
-      ctx.fillStyle = col; ctx.globalAlpha = 0.18; ctx.beginPath(); ctx.arc(dx, dy, rr * 1.55, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
-      ctx.beginPath(); ctx.arc(dx, dy, rr, 0, 7); ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1.2; ctx.stroke();
-      ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.beginPath(); ctx.ellipse(dx - rr * .35, dy - rr * .38, rr * .26, rr * .16, -0.6, 0, 7); ctx.fill();
-      ctx.font = `600 ${Math.max(12, S * 0.03)}px system-ui, sans-serif`; ctx.textAlign = "center";
+      const rr = S * (0.028 + 0.022 * Math.max(stim.sug, stim.bit));
+      if (sim.behavior === "FEED" && fly.away < 0.05 && !reduced) {       // eating: ripples spread from the drop
+        for (let k = 0; k < 2; k++) {
+          const ph = (sim.t * 1.4 + k * 0.5) % 1;
+          ctx.strokeStyle = `rgba(255,214,10,${(0.7 * (1 - ph)).toFixed(3)})`; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(dx, dy, rr * (1.2 + ph * 1.6), 0, 7); ctx.stroke();
+        }
+      }
+      ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(dx + rr * 0.2, dy + rr * 0.3, rr * 1.05, rr * 0.9, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(dx, dy, rr, 0, 7); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,.6)"; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.beginPath(); ctx.ellipse(dx - rr * .35, dy - rr * .38, rr * .28, rr * .17, -0.6, 0, 7); ctx.fill();
+      ctx.font = `700 ${Math.max(13, S * 0.034)}px "Archivo Narrow", "Arial Narrow", sans-serif`; ctx.textAlign = "center";
       ctx.fillStyle = both ? "#e2b6ff" : col;
-      ctx.fillText(both ? "SUGAR + BITTER" : stim.bit > 0 ? "BITTER" : "SUGAR", dx, dy - rr * 1.55 - S * 0.018);
+      ctx.fillText(both ? "SUGAR + BITTER" : stim.bit > 0 ? "BITTER" : "SUGAR", dx, dy - rr * 1.5 - S * 0.014);
     }
-    // fly
-    const fx = (fly.x - 0.5) * S + w / 2, fy = (fly.y - 0.55) * S + cy;
+    // fly (with speed lines while it escapes)
     const away = fly.away;
     const scale = S * FLY_SCALE * (1 + away * 1.5);
+    const ex = Math.cos(-1.1), ey = Math.sin(-1.1), ox = away * S * 0.9 * ex, oy = away * S * 0.9 * ey;
+    if (away > 0.02 && away < 0.97 && !reduced) {
+      ctx.strokeStyle = `rgba(255,255,255,${(0.95 * (1 - away * 0.8)).toFixed(3)})`; ctx.lineWidth = Math.max(4, S * 0.012); ctx.lineCap = "round";
+      ctx.beginPath();
+      for (let k = -3; k <= 3; k++) {
+        const sx = fx + ox - ey * k * S * 0.04, sy = fy + oy + ex * k * S * 0.04, len = S * (0.14 + 0.07 * (3 - Math.abs(k))) * (0.5 + away);
+        ctx.moveTo(sx - ex * S * 0.16, sy - ey * S * 0.16); ctx.lineTo(sx - ex * (S * 0.16 + len), sy - ey * (S * 0.16 + len));
+      }
+      ctx.stroke();
+    }
     ctx.save();
     ctx.globalAlpha = 1 - Math.max(0, away - 0.6) * 2.5;
-    const ox = away * S * 0.9 * Math.cos(-1.1), oy = away * S * 0.9 * Math.sin(-1.1);
     ctx.translate(fx + ox, fy + oy);
     ctx.rotate(fly.heading + Math.PI / 2);
     ctx.scale(scale, scale);
@@ -359,16 +469,16 @@
     ctx.fillStyle = "#c8c1a8";
     dustParts.forEach((p) => { ctx.globalAlpha = p.life; ctx.beginPath(); ctx.arc(fx + Math.cos(fly.heading) * S * 0.13 + Math.cos(p.a) * p.r * S, fy + Math.sin(fly.heading) * S * 0.13 + Math.sin(p.a) * p.r * S * 0.6, 2, 0, 7); ctx.fill(); });
     ctx.globalAlpha = 1;
-    // looming shadow: a darkening disc that grows over the fly
+    // looming shadow: a bird's shadow swooping in over the dish
     if (stim.loomT >= 0) {
-      const t = Math.min(1, stim.loomT / 0.6);
-      const rad = S * (0.06 + 0.4 * t * t);
-      ctx.fillStyle = `rgba(0,0,0,${0.25 + 0.42 * t})`;
-      ctx.beginPath(); ctx.arc(fx, fy, rad, 0, 7); ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,.22)"; ctx.lineWidth = 1; ctx.stroke();
-      ctx.font = `600 ${Math.max(11, S * 0.026)}px system-ui, sans-serif`; ctx.textAlign = "center"; ctx.fillStyle = "#cfd3d8";
-      ctx.fillText("SHADOW", fx, Math.max(S * 0.04, fy - rad - S * 0.014));
-      ctx.fillStyle = `rgba(255,45,85,${0.1 * t})`; ctx.fillRect(0, 0, w, h);
+      const t = Math.min(1, stim.loomT / 0.6), k = S * 0.0021 * (0.35 + 0.65 * t);
+      ctx.save();
+      ctx.translate(fx + (1 - t) * S * 0.42, fy - (1 - t) * S * 0.5); ctx.rotate(-2.3); ctx.scale(k, k);
+      birdPath(ctx); ctx.fillStyle = `rgba(0,0,0,${(0.3 + 0.38 * t).toFixed(3)})`; ctx.fill();
+      ctx.restore();
+      ctx.font = `700 ${Math.max(13, S * 0.034)}px "Archivo Narrow", "Arial Narrow", sans-serif`; ctx.textAlign = "center"; ctx.fillStyle = "#ff8a80";
+      ctx.fillText("SHADOW", cx, cy - R - S * 0.02 < S * 0.05 ? S * 0.06 : cy - R - S * 0.02);
+      ctx.fillStyle = `rgba(255,90,78,${(0.08 * t).toFixed(3)})`; ctx.fillRect(0, 0, w, h);
     }
   }
 
@@ -496,106 +606,401 @@
     if (grooming) { leg(-1, 0); leg(1, 0); }
   }
 
-  // ---------- experiments ----------
-  const EXPS = [
-    {
-      title: "Taste test", setup: "A slightly hungry fly finds a drop of sugar water.",
-      q: "What will the fly decide?", opts: ["Feed", "Escape", "Groom", "Walk away"], answer: "FEED",
-      apply() { reset(); setSlider("sug", 0.8); setSlider("hung", 0.5); },
-      science: "In 2024 scientists simulated the WHOLE mapped fly brain (Shiu et al., Nature). Activating sugar neurons in the model switched on MN9, the neuron that extends the proboscis — and real flies confirmed it.",
-    },
-    {
-      title: "Poisoned dessert", setup: "A well-fed fly. The sugar is now mixed with something bitter.",
-      q: "Sweet AND bitter — what wins?", opts: ["Feed", "Escape", "Groom", "Walk away"], answer: "WALK",
-      apply() { reset(); setSlider("sug", 0.8); setSlider("bit", 0.8); setSlider("hung", 0.1); },
-      science: "Bitter neurons inhibit the feeding circuit. Watch the dashed red line from the Yuck hub silence the Feeding hub — that's a decision made by wiring.",
-    },
-    {
-      title: "Starving + poisoned dessert", setup: "Same bitter sugar — but now the fly hasn't eaten for a long time.",
-      q: "Does hunger change the decision?", opts: ["Feed", "Escape", "Groom", "Walk away"], answer: "FEED",
-      apply() { reset(); setSlider("sug", 0.8); setSlider("bit", 0.8); setSlider("hung", 1); },
-      science: "Real starving flies accept bitter food they normally refuse: hunger turns DOWN the bitter pathway. Same brain, same food, different body state → different choice. <br><b class='gold'>Sound familiar?</b> NVIDIA's board did the same: same scandal, same profits — one new signal (pressure from senior government officials) and the board flipped from “remove the CEO” to “reinstate him”.",
-    },
-    {
-      title: "Dinner vs. danger", setup: "The fly is happily eating sugar… then a bird's shadow swoops in.",
-      q: "Food or survival?", opts: ["Keep feeding", "Escape", "Groom", "Freeze"], answer: "ESC",
-      apply() { reset(); setSlider("sug", 0.8); setSlider("hung", 0.6); setTimeout(shadow, 1500); },
-      science: "Looming detectors (LPLC2) fire the Giant Fiber — one of the fastest pathways in the fly — which overrides everything else. Note the reaction time.",
-    },
-    {
-      title: "Cut the Giant Fiber", setup: "We surgically ✂ cut the Giant Fiber neuron. Same meal, same shadow.",
-      q: "Will the fly still escape?", opts: ["Yes, just as fast", "Yes, but slower", "No, it keeps eating", "It grooms"], answer: "ESC", answerText: "Yes, but slower",
-      apply() { reset(); setSlider("sug", 0.8); setSlider("hung", 0.6); FlySim.setLesion(sim, "GF", true); setTimeout(shadow, 1500); },
-      science: "Real experiments did exactly this (von Reyn et al., 2014): without the Giant Fiber, flies still escape through a backup pathway — but slower and clumsier. Compare the reaction time with the last experiment!",
-    },
-    {
-      title: "Your turn", setup: "Use the sliders, the shadow and the dust. Click any neuron to cut it. Can the class make the fly do something surprising?",
-      q: "", opts: [], answer: null,
-      apply() { reset(); },
-      science: "This is the idea behind ‘whole-brain emulation’: if you copy the wiring, you copy the behavior. In March 2026 the startup Eon Systems claimed a full fly-brain model controlling a virtual body — critics say it's a big step, not an ‘uploaded fly’.",
-    },
+  // ---------- guided experiments ----------
+  // One experiment per screen, one step at a time: 1 Vote -> 2 Run -> 3 See why.
+  // The brain panel uses the same picture as the "Flip the decision" page: signal boxes on top (lit = ON),
+  // wires into one "BRAIN DECIDES" circle, outcome pills below, then "THE FLY WILL ..." and one sentence.
+  const C = { gold: "#ffd60a", purple: "#b98cff", cyan: "#6cc6ff", red: "#ff5a4e", lime: "#c6f36b", bg: "#121212" };
+  const SIG = {
+    sweet:  { name: "Sweet",  sign: "+", cls: "",       color: C.gold,   on: () => stim.sug > 0 },
+    bitter: { name: "Bitter", sign: "−", cls: "neg", color: C.purple, on: () => stim.bit > 0 },
+    hunger: { name: "Hunger", sign: "~", cls: "mod",    color: C.cyan,   on: () => stim.hung >= 0.9 },
+    shadow: { name: "Shadow", sign: "!", cls: "danger", color: C.red,    on: () => shadowSeen },
+  };
+  const PILLS = [["EAT", C.gold, "FEED"], ["WALK AWAY", C.purple, "WALK"], ["ESCAPE", C.red, "ESC"]];
+  const STD = [{ t: "Eat", beh: "FEED" }, { t: "Walk away", beh: "WALK" }, { t: "Escape", beh: "ESC" }];
+  const GUIDE = [
+    { name: "Taste test", q: "A hungry fly finds a drop of sugar. What will it do?", opts: STD, expect: 0, sigs: ["sweet"],
+      why: "Sweet switches on eating.", stamp: "EATS!",
+      apply() { setSlider("sug", 0.8); setSlider("hung", 0.5); } },
+    { name: "Bitter sugar", q: "This fly has just eaten. The sugar now has something bitter in it. What will it do?", opts: STD, expect: 1, sigs: ["sweet", "bitter"],
+      why: "Bitter beats sweet.", stamp: "WALKS AWAY",
+      apply() { setSlider("sug", 0.8); setSlider("bit", 0.8); setSlider("hung", 0.1); } },
+    { name: "Starving fly", q: "Same bitter sugar, but this fly is starving. What will it do?", opts: STD, expect: 0, sigs: ["sweet", "bitter", "hunger"],
+      why: "Hunger turns the bitter down. Real starving flies do this too.", stamp: "EATS!",
+      apply() { setSlider("sug", 0.8); setSlider("bit", 0.8); setSlider("hung", 1); } },
+    { name: "Shadow attack", q: "The fly is eating. A bird’s shadow swoops in. What will it do?", opts: [{ t: "Keep eating", beh: "FEED" }, { t: "Walk away", beh: "WALK" }, { t: "Escape", beh: "ESC" }], expect: 2, sigs: ["sweet", "shadow"], shadow: true,
+      why: "Danger takes the express wire and beats food.", stamp: "ESCAPES!",
+      apply() { setSlider("sug", 0.8); setSlider("hung", 0.6); } },
+    { name: "Cut the express wire", q: "Now cut the express wire. Same meal, same shadow. Will the fly still escape?", opts: [{ t: "Yes, just as fast" }, { t: "Yes, but slower" }, { t: "No" }], expect: 1, sigs: ["sweet", "shadow"], shadow: true, cut: "GF",
+      why: "No express wire, so the slow backup saves it. Real flies do the same.", stamp: "ESCAPES… LATER",
+      apply() { setSlider("sug", 0.8); setSlider("hung", 0.6); } },
   ];
-  let expI = 0, expTimer = null;
+
+  let MODE = "guided", gi = 0, gState = "ask", guess = -1, did = null, runTimer = null, shadowTimer = null;
+  let stimEscaped = false, shadowSeen = false, intactRt = null;
+  const lvl = { pos: 0, neg: 0, mod: 0, shadow: 0, seen: 0, p0: 0, p1: 0, p2: 0, backup: 0 };
+
   function reset() {
     setSlider("sug", 0); setSlider("bit", 0); setSlider("hung", 0.5);
     NODES.forEach((n) => FlySim.setLesion(sim, n.id, false));
-    stim.loomT = -1; stim.dustT = -1; $("rt").textContent = ""; lastReaction = null; loomStart = -1;
+    stim.loomT = -1; stim.dustT = -1; $("rt").textContent = ""; lastReaction = null; loomStart = -1; shadowSeen = false;
   }
-  const OPT_COLORS = ["#ff2d55", "#18e0ff", "#ffd60a", "#76ff03"], OPT_SYM = ["▲", "◆", "●", "■"];
-  function showExp(i) {
-    expI = i; clearTimeout(expTimer);
-    const e = EXPS[i], box = $("exp");
-    box.className = "";
-    box.innerHTML = `
-      <span class="tag green">Experiment ${i + 1} / ${EXPS.length}</span>
-      <h2 class="display">${e.title}</h2>
-      <p class="setup">${e.setup}</p>
-      ${e.q ? `<div class="q">${e.q} <span class="dim" style="font-size:.6em">— hands up!</span></div>
-      <div class="opts">${e.opts.map((o, k) => `<div class="opt" style="background:${OPT_COLORS[k]}"><span>${OPT_SYM[k]}</span>${o}</div>`).join("")}</div>` : ""}
-      <div class="row">
-        <button class="btn" id="runBtn">${e.q ? "▶ Run it" : "▶ Start free play"}</button>
-        <button class="btn ghost" id="closeBtn">Close</button>
-      </div>`;
-    $("closeBtn").onclick = () => (box.className = "hidden");
-    $("runBtn").onclick = () => run(e);
-  }
-  function run(e) {
-    const box = $("exp");
-    e.apply(); stimEscaped = false;
-    box.className = "mini";
-    box.innerHTML = `<div class="row"><span class="tag green">Running…</span><span class="display" style="font-size:28px">${e.title}</span></div>`;
-    if (!e.q) { box.innerHTML += `<div class="result"><div class="science">${e.science}</div></div><div class="row" style="margin-top:10px"><button class="btn ghost" id="closeBtn">Close</button><button class="btn ghost" id="againBtn">Back to experiment 1</button></div>`; $("closeBtn").onclick = () => (box.className = "hidden"); $("againBtn").onclick = () => showExp(0); return; }
-    const waitMs = e.answer === "ESC" ? 3200 : 3500;
-    expTimer = setTimeout(() => reveal(e), waitMs);
-  }
-  function reveal(e) {
-    const chosen = e.answer === "ESC" ? (stimEscaped ? "ESC" : sim.behavior) : sim.behavior;
-    const word = e.answerText || BEH[chosen].word;
-    const color = BEH[chosen].color;
-    const box = $("exp");
-    box.className = "";
-    box.innerHTML = `
-      <span class="tag green">Experiment ${expI + 1} / ${EXPS.length} · result</span>
-      <div class="result">
-        <div>The fly chose:</div>
-        <div class="verdict" style="color:${color};text-shadow:0 0 30px ${color}">${word}</div>
-        ${lastReaction ? `<div class="display red" style="font-size:clamp(20px,2.4vw,34px)">Reaction time: ${lastReaction} ms</div>` : ""}
-        <div class="science"><b class="green">REAL SCIENCE:</b> ${e.science}</div>
-      </div>
-      <div class="row" style="margin-top:16px">
-        ${expI + 1 < EXPS.length ? `<button class="btn" id="nextBtn">Next experiment ▶</button>` : ""}
-        <button class="btn ghost" id="replayBtn">↻ Run again</button>
-        <button class="btn ghost" id="closeBtn">Close</button>
-      </div>`;
-    stimEscaped = false;
-    if ($("nextBtn")) $("nextBtn").onclick = () => showExp(expI + 1);
-    $("replayBtn").onclick = () => run(e);
-    $("closeBtn").onclick = () => (box.className = "hidden");
-  }
-  let stimEscaped = false;
   const prevOnB = sim.onBehavior;
   sim.onBehavior = (b, p, t) => { if (b === "ESC") stimEscaped = true; prevOnB(b, p, t); };
-  $("expBtn").onclick = () => showExp(expI);
+
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  const answers = () => [...document.querySelectorAll(".bar .ans")];
+  function isCut() { const g = GUIDE[gi]; return !!(g.cut && sim.lesion[sim.idx[g.cut]]); }
+
+  const STEP_TEXT = ["Step 1: the class votes", "Step 2: run it", "Step 3: why?"];
+  function step(n) { $("stepLabel").textContent = STEP_TEXT[n - 1]; }
+  function tip(text) { $("tip").textContent = text; $("tip").hidden = false; $("res").hidden = true; }
+  function slot(node) { $("slot").replaceChildren(node); }
+  function primary(text, fn) { const b = el("button", "btn go appear", text); b.type = "button"; b.id = "go"; b.onclick = fn; slot(b); return b; }
+  function refreshAsk() {                 // step 1 until the class has picked (and, in experiment 5, cut the wire); then step 2
+    const g = GUIDE[gi];
+    if (gState !== "ask") return;
+    if (g.cut && !isCut()) { step(1); $("slot").replaceChildren(); tip(guess < 0 ? "Tap the scissors on the express wire to cut it. Then tap the class\u2019s answer." : "Now tap the scissors on the express wire to cut it."); }
+    else if (guess < 0) { step(1); $("slot").replaceChildren(); tip("Tap the class\u2019s answer."); }
+    else { step(2); tip("Ready? Press the green button."); if (!$("go")) primary("Run the fly ▶", run); }
+  }
+
+  function showAsk(i) {
+    clearTimeout(runTimer); clearTimeout(shadowTimer);
+    gi = i; gState = "ask"; guess = -1; did = null;
+    for (const k in lvl) lvl[k] = 0;
+    reset();
+    const g = GUIDE[i];
+    $("crumb").textContent = "Experiment " + (i + 1) + " of " + GUIDE.length + " \u00b7 " + g.name;
+    $("q").textContent = g.q;
+    answers().forEach((b, k) => {
+      b.className = "ans"; b.disabled = false; b.textContent = g.opts[k].t; b.setAttribute("aria-pressed", "false");
+      b.onclick = () => { if (gState !== "ask") return; guess = k; answers().forEach((x, n) => x.setAttribute("aria-pressed", n === k ? "true" : "false")); refreshAsk(); };
+    });
+    for (const id in pulses) delete pulses[id];
+    $("stamp").hidden = true;
+    $("slot").replaceChildren(); refreshAsk();
+  }
+  function run() {
+    const g = GUIDE[gi];
+    if (gState === "running" || (g.cut && !isCut())) return;
+    clearTimeout(runTimer); clearTimeout(shadowTimer);
+    const keepCut = isCut();
+    reset(); if (keepCut) FlySim.setLesion(sim, g.cut, true);
+    gState = "running"; stimEscaped = false; did = null; $("stamp").hidden = true;
+    g.apply();
+    answers().forEach((b) => { b.disabled = true; b.classList.remove("right", "wrong", "other"); const m = b.querySelector(".mark"); if (m) m.remove(); });
+    step(2);
+    const b = el("button", "btn go", "Running\u2026"); b.type = "button"; b.id = "go"; b.disabled = true; slot(b);
+    tip(g.shadow ? "Watch the fly\u2026 a shadow is coming." : "Watch the fly\u2026");
+    if (g.shadow) shadowTimer = setTimeout(() => { shadowSeen = true; shadow(); }, 1500);
+    runTimer = setTimeout(reveal, g.shadow ? 3400 : 3500);
+  }
+  function reveal() {
+    const g = GUIDE[gi];
+    gState = "result";
+    did = g.shadow && stimEscaped ? "ESC" : sim.behavior;
+    const pill = PILLS.find((p) => p[2] === did) || ["GROOM", C.lime];
+    let actual, word = pill[0], extra = "";
+    if (g.cut) {
+      const base = intactRt || 500;
+      if (did !== "ESC") actual = 2;
+      else if (lastReaction && lastReaction > base + 80) { actual = 1; word = "ESCAPE — LATER"; }
+      else actual = 0;
+      if (did === "ESC" && lastReaction) extra = " Reaction: " + lastReaction + " ms" + (intactRt ? ", up from " + intactRt + " ms." : ".");
+    } else {
+      actual = g.opts.findIndex((o) => o.beh === did);
+      if (g.shadow && did === "ESC" && lastReaction) { intactRt = lastReaction; extra = " Reaction: " + lastReaction + " ms."; }
+    }
+    answers().forEach((b, k) => {
+      b.setAttribute("aria-pressed", "false");
+      if (k === actual) { b.classList.add("right"); b.prepend(el("span", "mark", "✓")); }
+      else if (k === guess) { b.classList.add("wrong"); b.prepend(el("span", "mark", "✗")); }
+      else b.classList.add("other");
+    });
+    const expected = actual === g.expect;
+    const stamp = $("stamp");                       // the picture tells it first: stamp the verdict over the scene
+    stamp.textContent = expected ? g.stamp : { FEED: "EATS!", WALK: "WALKS AWAY", ESC: "ESCAPES!" }[did] || "GROOMS";
+    stamp.style.color = pill[1]; stamp.hidden = false; stamp.classList.remove("in"); void stamp.offsetWidth; stamp.classList.add("in");
+    $("tip").hidden = true; $("res").hidden = false;
+    $("word").textContent = word; $("word").style.color = pill[1];
+    $("why").textContent = (expected ? g.why : "This run came out differently: the model has random noise, like a real brain. Run it again.") + extra;
+    step(3);
+    if (!expected) primary("Run again ↻", () => { gState = "ask"; run(); });
+    else if (gi + 1 < GUIDE.length) primary("Next experiment ▶", () => showAsk(gi + 1));
+    else primary("Free play ▶", () => setMode("free"));
+  }
+  function setMode(m) {
+    MODE = m;
+    clearTimeout(runTimer); clearTimeout(shadowTimer);
+    $("app").classList.toggle("guided", m === "guided");
+    $("modeBtn").textContent = m === "guided" ? "Explore the whole brain" : "\u25C0 Back to the experiments";
+    if (m !== "guided") { $("crumb").textContent = "Free play \u00b7 the whole brain"; $("q").textContent = "Move the sliders, send a shadow, tap a neuron to cut it."; }
+    particles.length = 0;
+    if (m === "guided") showAsk(gi); else reset();
+    resize();
+  }
+  $("modeBtn").onclick = () => setMode(MODE === "guided" ? "free" : "guided");
+  addEventListener("keydown", (e) => {
+    if (MODE !== "guided" || e.target.tagName === "INPUT" || e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = "123".indexOf(e.key);
+    if (k >= 0 && gState === "ask") answers()[k].click();
+  });
+
+  // ---------- guided brain panel ----------
+  // Pictures first: illustrated signal icons on top (they glow when ON), wires that carry pulses into a little brain,
+  // and each outcome as a picture beside its word.
+  const pulses = {};
+  function geo() {
+    const { w, h } = B, g = GUIDE[gi], n = g.sigs.length, x = {};
+    const U = Math.min(w / 46, h / 30), Ri = Math.min(w * 0.07, h * 0.1), iy = Ri + U * 1.3, fs = U * 1.7;
+    g.sigs.forEach((id, i) => (x[id] = (i + 0.5) / n * w));
+    const top = iy + Ri + fs * 1.75;                 // wires leave from under each icon's label
+    const r = Math.min(w * 0.1, h * 0.15), hub = [w * (g.shadow ? 0.36 : 0.5), top + (h - top) * 0.42];
+    const pw = Math.min(w * 0.3, 310), ph = Math.min(h * 0.16, 64), py = h - ph / 2 - 16, px = [w * 0.17, w * 0.5, w * 0.83];
+    const expA = [x.shadow || 0, top], expB = [px[2], py - ph / 2];
+    return { w, h, U, Ri, iy, fs, x, top, r, hub, pw, ph, py, px, expA, expB, sc: [(expA[0] + expB[0]) / 2, (expA[1] + expB[1]) / 2] };
+  }
+  function bez(p0, p1, p2, p3, u) {
+    const v = 1 - u, a = v * v * v, b = 3 * v * v * u, c = 3 * v * u * u, d = u * u * u;
+    return [a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0], a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1]];
+  }
+  function rgba(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${Math.max(0, Math.min(1, a)).toFixed(3)})`; }
+
+  // ---- signal icons, drawn around (0,0) for a badge of radius R
+  function drop(ctx, R, color) {
+    ctx.beginPath(); ctx.moveTo(0, -R * 0.66);
+    ctx.bezierCurveTo(R * 0.62, R * 0.02, R * 0.5, R * 0.62, 0, R * 0.62);
+    ctx.bezierCurveTo(-R * 0.5, R * 0.62, -R * 0.62, R * 0.02, 0, -R * 0.66);
+    ctx.fillStyle = color; ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.beginPath(); ctx.ellipse(-R * 0.17, R * 0.16, R * 0.09, R * 0.18, 0.5, 0, 7); ctx.fill();
+  }
+  const ICON = {
+    sweet(ctx, R) {                                    // a glossy sugar drop with a sparkle
+      drop(ctx, R, C.gold);
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(1.5, R * 0.06); ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(R * 0.5, -R * 0.62); ctx.lineTo(R * 0.5, -R * 0.3); ctx.moveTo(R * 0.34, -R * 0.46); ctx.lineTo(R * 0.66, -R * 0.46); ctx.stroke();
+    },
+    bitter(ctx, R) {                                   // a purple drop pulling a "yuck" face
+      drop(ctx, R, C.purple);
+      ctx.strokeStyle = "#121212"; ctx.lineWidth = Math.max(1.5, R * 0.07); ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(-R * 0.3, R * 0.02); ctx.lineTo(-R * 0.14, R * 0.1); ctx.lineTo(-R * 0.3, R * 0.18);      // squeezed-shut eyes
+      ctx.moveTo(R * 0.3, R * 0.02); ctx.lineTo(R * 0.14, R * 0.1); ctx.lineTo(R * 0.3, R * 0.18);
+      ctx.moveTo(-R * 0.22, R * 0.4); ctx.quadraticCurveTo(-R * 0.1, R * 0.3, 0, R * 0.4); ctx.quadraticCurveTo(R * 0.1, R * 0.5, R * 0.22, R * 0.4);   // wobbly mouth
+      ctx.stroke();
+    },
+    hunger(ctx, R, on) {                               // a fuel gauge: the needle drops to empty when the fly is starving
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "rgba(108,198,255,0.35)"; ctx.lineWidth = R * 0.16;
+      ctx.beginPath(); ctx.arc(0, R * 0.22, R * 0.56, Math.PI, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = C.red; ctx.beginPath(); ctx.arc(0, R * 0.22, R * 0.56, Math.PI, Math.PI * 1.28); ctx.stroke();
+      const ang = Math.PI * (1.7 - 0.58 * on);         // 1.7pi = nearly full, 1.12pi = empty
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = R * 0.09;
+      ctx.beginPath(); ctx.moveTo(0, R * 0.22); ctx.lineTo(Math.cos(ang) * R * 0.5, R * 0.22 + Math.sin(ang) * R * 0.5); ctx.stroke();
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(0, R * 0.22, R * 0.1, 0, 7); ctx.fill();
+      ctx.font = `700 ${Math.round(R * 0.3)}px "Archivo Narrow", "Arial Narrow", sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = C.red; ctx.fillText("E", -R * 0.56, R * 0.48); ctx.fillStyle = C.cyan; ctx.fillText("F", R * 0.56, R * 0.48);
+    },
+    shadow(ctx, R) {                                   // a swooping bird
+      ctx.save(); ctx.rotate(-0.5); ctx.scale(R * 0.0036, R * 0.0036); ctx.translate(0, -20);
+      birdPath(ctx); ctx.fillStyle = C.red; ctx.fill(); ctx.restore();
+    },
+  };
+  // ---- outcome icons, drawn around (0,0) at size s, in one ink colour
+  const OUT_ICON = [
+    (ctx, s, ink) => {                                 // EAT: a fork and a drop
+      ctx.strokeStyle = ink; ctx.fillStyle = ink; ctx.lineWidth = s * 0.11; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(-s * 0.25, -s * 0.5); ctx.lineTo(-s * 0.25, s * 0.5);
+      ctx.moveTo(-s * 0.45, -s * 0.5); ctx.lineTo(-s * 0.45, -s * 0.15); ctx.quadraticCurveTo(-s * 0.25, s * 0.05, -s * 0.05, -s * 0.15); ctx.lineTo(-s * 0.05, -s * 0.5); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(s * 0.32, -s * 0.38); ctx.bezierCurveTo(s * 0.62, 0, s * 0.56, s * 0.34, s * 0.32, s * 0.34); ctx.bezierCurveTo(s * 0.08, s * 0.34, s * 0.02, 0, s * 0.32, -s * 0.38); ctx.fill();
+    },
+    (ctx, s, ink) => {                                 // WALK AWAY: two footprints
+      ctx.fillStyle = ink;
+      [[-s * 0.22, s * 0.16, -0.35], [s * 0.24, -s * 0.16, -0.35]].forEach(([x, y, a]) => {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+        ctx.beginPath(); ctx.ellipse(0, s * 0.05, s * 0.15, s * 0.26, 0, 0, 7); ctx.fill();
+        ctx.beginPath(); ctx.arc(-s * 0.11, -s * 0.3, s * 0.06, 0, 7); ctx.arc(0, -s * 0.35, s * 0.065, 0, 7); ctx.arc(s * 0.11, -s * 0.3, s * 0.06, 0, 7); ctx.fill();
+        ctx.restore();
+      });
+    },
+    (ctx, s, ink) => {                                 // ESCAPE: an arrow with wing strokes
+      ctx.strokeStyle = ink; ctx.lineWidth = s * 0.13; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.beginPath(); ctx.moveTo(-s * 0.3, s * 0.4); ctx.lineTo(s * 0.4, -s * 0.4); ctx.moveTo(s * 0.02, -s * 0.42); ctx.lineTo(s * 0.4, -s * 0.4); ctx.lineTo(s * 0.38, -s * 0.04); ctx.stroke();
+      ctx.lineWidth = s * 0.08;
+      ctx.beginPath(); ctx.moveTo(-s * 0.5, s * 0.06); ctx.quadraticCurveTo(-s * 0.3, -s * 0.2, -s * 0.02, -s * 0.16); ctx.moveTo(-s * 0.02, s * 0.5); ctx.quadraticCurveTo(s * 0.26, s * 0.34, s * 0.3, s * 0.06); ctx.stroke();
+    },
+  ];
+  function brainShape(ctx, x, y, r) {                  // a small stylised brain, about 2.4r wide
+    ctx.beginPath();
+    ctx.moveTo(x - r, y + r * 0.15);
+    ctx.bezierCurveTo(x - r * 1.28, y - r * 0.45, x - r * 0.78, y - r * 0.98, x - r * 0.3, y - r * 0.8);
+    ctx.bezierCurveTo(x - r * 0.1, y - r * 1.12, x + r * 0.5, y - r * 1.06, x + r * 0.62, y - r * 0.72);
+    ctx.bezierCurveTo(x + r * 1.12, y - r * 0.76, x + r * 1.32, y - r * 0.2, x + r * 1.06, y + r * 0.12);
+    ctx.bezierCurveTo(x + r * 1.2, y + r * 0.5, x + r * 0.8, y + r * 0.76, x + r * 0.45, y + r * 0.6);
+    ctx.bezierCurveTo(x + r * 0.42, y + r * 0.9, x + r * 0.22, y + r * 1.0, x + r * 0.1, y + r * 0.95);
+    ctx.lineTo(x, y + r * 0.62);
+    ctx.bezierCurveTo(x - r * 0.4, y + r * 0.8, x - r * 0.95, y + r * 0.6, x - r, y + r * 0.15);
+    ctx.closePath();
+  }
+
+  function drawGuided(dt) {
+    const { ctx } = B, g = GUIDE[gi], G = geo(), { w, h, r, hub, U, Ri, iy, fs, top } = G;
+    const lw = Math.max(3, U * 0.3);
+    const display = `"Archivo", "Franklin Gothic Heavy", "Arial Black", sans-serif`, label = `"Archivo Narrow", "Franklin Gothic Medium Cond", "Arial Narrow", sans-serif`;
+    ctx.clearRect(0, 0, w, h); ctx.shadowBlur = 0; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.textBaseline = "middle";
+
+    // which signals are ON right now, and which outcome is winning
+    const on = {}; g.sigs.forEach((id) => (on[id] = SIG[id].on()));
+    const live = gState === "ask" ? null : (did || (g.shadow && stimEscaped ? "ESC" : sim.behavior)), cut = isCut();
+    const target = { pos: +!!on.sweet, neg: +!!on.bitter, mod: +!!(on.hunger), shadow: +(on.shadow && !cut), backup: +(on.shadow && cut), seen: +!!on.shadow,
+                     p0: +(live === "FEED"), p1: +(live === "WALK"), p2: +(live === "ESC") };
+    const k = reduced ? 1 : Math.min(1, dt * 7);
+    for (const key in target) lvl[key] = (lvl[key] || 0) + (target[key] - (lvl[key] || 0)) * k;
+
+    // a wire; when it is live, pulses travel along it
+    function wire(id, p, color, a, from, to, dashed, width) {
+      ctx.strokeStyle = rgba(color, 0.16 + 0.84 * a); ctx.lineWidth = (width || 1) * lw * (1 + 0.6 * a);
+      ctx.setLineDash(dashed ? [lw * 1.6, lw * 3] : []);
+      ctx.beginPath();
+      for (let s = 0; s <= 30; s++) { const q = bez(p[0], p[1], p[2], p[3], from + (to - from) * s / 30); if (s) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }
+      ctx.stroke(); ctx.setLineDash([]);
+      const st = pulses[id] || (pulses[id] = { clock: 0, list: [] });
+      if (reduced) return;
+      if (a > 0.6) { st.clock += dt * 2.4; while (st.clock >= 1) { st.clock -= 1; st.list.push(from); } }
+      for (let i = st.list.length - 1; i >= 0; i--) {
+        st.list[i] += dt * 0.85 * Math.max(0.35, to - from);
+        if (st.list[i] >= to) { st.list.splice(i, 1); continue; }
+        const q = bez(p[0], p[1], p[2], p[3], st.list[i]);
+        ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(q[0], q[1], lw * 1.25, 0, 7); ctx.fill();
+        ctx.strokeStyle = color; ctx.lineWidth = lw * 0.5; ctx.stroke();
+      }
+    }
+    function tag(lines, x, y, color, align) {
+      const s = Math.round(U * 1.7);
+      ctx.font = `700 ${s}px ${label}`; ctx.textAlign = align || "left"; ctx.fillStyle = color;
+      lines.forEach((ln, n) => ctx.fillText(ln, x, y + n * s * 1.08));
+    }
+    const line = (a, b) => [a, [a[0] + (b[0] - a[0]) / 3, a[1] + (b[1] - a[1]) / 3], [a[0] + (b[0] - a[0]) * 2 / 3, a[1] + (b[1] - a[1]) * 2 / 3], b];
+
+    // signals into the brain
+    const GATE = 0.42;
+    if (G.x.sweet != null) wire("pos", [[G.x.sweet, top], [G.x.sweet, top + (hub[1] - top) * 0.55], [hub[0] - r * 1.5, hub[1] - r * 1.5], [hub[0] - r * 0.7, hub[1] - r * 0.55]], C.gold, lvl.pos, 0, 1);
+    if (G.x.bitter != null) {
+      const side = Math.sign(G.x.bitter - hub[0]);
+      const p = [[G.x.bitter, top], [G.x.bitter, top + (hub[1] - top) * 0.5], [hub[0] + (G.x.bitter - hub[0]) * 0.5, hub[1] - r * 1.9], [hub[0] + side * r * 0.5, hub[1] - r * 0.85]];
+      wire("negA", p, C.purple, lvl.neg, 0, GATE);
+      wire("negB", p, C.purple, lvl.neg * (1 - 0.85 * lvl.mod), GATE, 1, lvl.mod > 0.5);
+      if (G.x.hunger != null) {
+        const gp = bez(p[0], p[1], p[2], p[3], GATE);
+        wire("mod", [[G.x.hunger, top], [G.x.hunger, top + (gp[1] - top) * 0.9], [gp[0] + r * 1.3, gp[1]], [gp[0] + r * 0.36, gp[1]]], C.cyan, lvl.mod, 0, 1);
+        ctx.strokeStyle = rgba(C.cyan, 0.3 + 0.7 * lvl.mod); ctx.lineWidth = lw * 1.5;
+        ctx.beginPath(); ctx.moveTo(gp[0] - r * 0.3, gp[1]); ctx.lineTo(gp[0] + r * 0.3, gp[1]); ctx.stroke();
+        ctx.fillStyle = lvl.mod > 0.5 ? C.cyan : C.bg; ctx.beginPath(); ctx.arc(gp[0] + r * 0.36, gp[1], lw * 2, 0, 7); ctx.fill(); ctx.lineWidth = lw * 0.8; ctx.stroke();
+        if (lvl.mod > 0.5 && lvl.neg > 0.5) tag(["turns the", "bitter down"], hub[0] + r * 1.7, gp[1] + U * 2.1, C.cyan);
+      }
+    }
+    // the shadow's express wire straight to ESCAPE (experiment 5: tap the scissors), and the slow backup through the brain
+    if (G.x.shadow != null) {
+      const A2 = G.expA, B2 = G.expB, S2 = G.sc;
+      if (cut || lvl.backup > 0.02) {
+        wire("backup", [[A2[0], top], [A2[0] - r * 0.4, top + (hub[1] - top) * 0.6], [hub[0] + r * 2, hub[1] - r * 0.9], [hub[0] + r * 0.95, hub[1] - r * 0.3]], C.red, lvl.backup, 0, 1, false, 0.7);
+        tag(["slow backup"], hub[0] + r * 1.25, hub[1] - r * 1.35, rgba(C.red, 0.55 + 0.45 * lvl.backup));
+      }
+      if (cut) {                                       // two stubs with a gap
+        ctx.strokeStyle = "#5a5a5a"; ctx.lineWidth = lw * 1.5;
+        ctx.beginPath(); ctx.moveTo(A2[0], A2[1]); ctx.lineTo(A2[0] + (S2[0] - A2[0]) * 0.74, A2[1] + (S2[1] - A2[1]) * 0.74);
+        ctx.moveTo(S2[0] + (B2[0] - S2[0]) * 0.26, S2[1] + (B2[1] - S2[1]) * 0.26); ctx.lineTo(B2[0], B2[1]); ctx.stroke();
+      } else wire("express", line(A2, B2), C.red, lvl.shadow, 0, 1, false, 1.5);
+      const roomRight = S2[0] + U * 13 < w;            // keep the label on screen in narrow panes
+      tag(cut ? ["express wire", "cut"] : ["express wire"], S2[0] + (roomRight ? U * 2.4 : -U * 2.6), S2[1] + U * (g.cut ? (roomRight ? -2.4 : 2.6) : 0), cut ? "#9a9a9a" : rgba(C.red, 0.6 + 0.4 * lvl.shadow), roomRight ? "left" : "right");
+      if (g.cut) {                                     // scissors button on the wire
+        const R = U * 2, pulse = gState === "ask" && !cut && !reduced ? 1 + 0.08 * Math.sin(sim.t * 7) : 1;
+        ctx.beginPath(); ctx.arc(S2[0], S2[1], R * pulse, 0, 7); ctx.fillStyle = cut ? C.red : "#ffffff"; ctx.fill();
+        ctx.strokeStyle = "#121212"; ctx.lineWidth = Math.max(2, R * 0.11);
+        ctx.beginPath();
+        ctx.moveTo(S2[0] - R * 0.5, S2[1] - R * 0.42); ctx.lineTo(S2[0] + R * 0.28, S2[1] + R * 0.2);
+        ctx.moveTo(S2[0] + R * 0.5, S2[1] - R * 0.42); ctx.lineTo(S2[0] - R * 0.28, S2[1] + R * 0.2);
+        ctx.stroke();
+        ctx.beginPath(); ctx.arc(S2[0] - R * 0.36, S2[1] + R * 0.38, R * 0.2, 0, 7); ctx.stroke();
+        ctx.beginPath(); ctx.arc(S2[0] + R * 0.36, S2[1] + R * 0.38, R * 0.2, 0, 7); ctx.stroke();
+      }
+    }
+    // brain -> outcomes
+    PILLS.forEach((p, i) => {
+      const a = lvl["p" + i] * (i === 2 && !cut && G.x.shadow != null && lvl.shadow > 0.5 ? 0 : 1);
+      wire("out" + i, [[hub[0] + (i - 1) * r * 0.5, hub[1] + r * 0.7], [hub[0] + (i - 1) * r * 0.8, hub[1] + (G.py - hub[1]) * 0.65], [G.px[i], hub[1] + (G.py - hub[1]) * 0.5], [G.px[i], G.py - G.ph / 2]], p[1], a, 0, 1);
+    });
+
+    // signal icons: dim when OFF, full colour with a pulsing ring when ON
+    g.sigs.forEach((id) => {
+      const s = SIG[id], x = G.x[id], o = id === "sweet" ? lvl.pos : id === "bitter" ? lvl.neg : id === "hunger" ? lvl.mod : lvl.seen;
+      if (o > 0.05) {
+        const beat = reduced ? 0 : 0.06 * Math.sin(sim.t * 6);
+        ctx.fillStyle = rgba(s.color, 0.16 * o); ctx.beginPath(); ctx.arc(x, iy, Ri * (1.32 + beat), 0, 7); ctx.fill();
+        ctx.strokeStyle = rgba(s.color, 0.8 * o); ctx.lineWidth = lw * 0.8; ctx.beginPath(); ctx.arc(x, iy, Ri * (1.14 + beat), 0, 7); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.arc(x, iy, Ri, 0, 7); ctx.fillStyle = "#1c1c1c"; ctx.fill();
+      ctx.strokeStyle = o > 0.5 ? s.color : "#4a4a4a"; ctx.lineWidth = lw * 0.9; ctx.stroke();
+      ctx.save(); ctx.translate(x, iy); ctx.globalAlpha = 0.32 + 0.68 * o; ICON[id](ctx, Ri, o); ctx.restore();
+      ctx.textBaseline = "middle";
+      ctx.font = `700 ${Math.round(fs)}px ${label}`; ctx.textAlign = "center"; ctx.fillStyle = o > 0.5 ? "#ffffff" : "#8c8c8c";
+      ctx.fillText(s.name.toUpperCase(), x, iy + Ri + fs * 0.95);
+    });
+
+    // the little brain that decides
+    const win = lvl.p0 > 0.5 ? C.gold : lvl.p1 > 0.5 ? C.purple : lvl.p2 > 0.5 ? C.red : null;
+    brainShape(ctx, hub[0], hub[1], r);
+    ctx.fillStyle = "#1c1c1c"; ctx.fill();
+    if (win) { ctx.fillStyle = rgba(win, 0.3); ctx.fill(); }
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = lw; ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = lw * 0.6;
+    ctx.beginPath();                                   // a few folds
+    ctx.moveTo(hub[0] - r * 0.62, hub[1] - r * 0.42); ctx.quadraticCurveTo(hub[0] - r * 0.3, hub[1] - r * 0.1, hub[0] - r * 0.55, hub[1] + r * 0.3);
+    ctx.moveTo(hub[0] - r * 0.1, hub[1] - r * 0.72); ctx.quadraticCurveTo(hub[0] + r * 0.25, hub[1] - r * 0.35, hub[0] - r * 0.05, hub[1] + r * 0.1);
+    ctx.moveTo(hub[0] + r * 0.42, hub[1] - r * 0.5); ctx.quadraticCurveTo(hub[0] + r * 0.8, hub[1] - r * 0.15, hub[0] + r * 0.5, hub[1] + r * 0.3);
+    ctx.moveTo(hub[0] - r * 0.25, hub[1] + r * 0.38); ctx.quadraticCurveTo(hub[0] + r * 0.1, hub[1] + r * 0.25, hub[0] + r * 0.3, hub[1] + r * 0.48);
+    ctx.stroke();
+    tag(["BRAIN", "DECIDES"], hub[0] - r * 1.45, hub[1] - U * 0.9, "#c4c4c4", "right");
+
+    // outcomes: a picture beside the word; the winner lit, the others clearly dim
+    PILLS.forEach((p, i) => {
+      const a = lvl["p" + i], x0 = G.px[i] - G.pw / 2, y0 = G.py - G.ph / 2, rr = G.ph / 2;
+      ctx.beginPath(); ctx.moveTo(x0 + rr, y0); ctx.lineTo(x0 + G.pw - rr, y0); ctx.arc(x0 + G.pw - rr, G.py, rr, -Math.PI / 2, Math.PI / 2);
+      ctx.lineTo(x0 + rr, y0 + G.ph); ctx.arc(x0 + rr, G.py, rr, Math.PI / 2, Math.PI * 1.5); ctx.closePath();
+      ctx.fillStyle = rgba(p[1], a); ctx.fill();
+      ctx.strokeStyle = a > 0.5 ? p[1] : "#4a4a4a"; ctx.lineWidth = lw * 0.9; ctx.stroke();
+      const ink = a > 0.5 ? "#121212" : "#8c8c8c", is = G.ph * 0.62;
+      let size = Math.min(G.ph * 0.44, U * 2.1);
+      ctx.font = `900 ${Math.round(size)}px ${display}`;
+      let tw = ctx.measureText(p[0]).width; const room = G.pw - is - rr * 1.5;
+      if (tw > room) { size *= room / tw; ctx.font = `900 ${Math.round(size)}px ${display}`; tw = room; }
+      const startX = G.px[i] - (is + size * 0.5 + tw) / 2;
+      ctx.save(); ctx.translate(startX + is / 2, G.py); OUT_ICON[i](ctx, is, ink); ctx.restore();
+      ctx.textBaseline = "middle"; ctx.textAlign = "left"; ctx.fillStyle = ink; ctx.fillText(p[0], startX + is + size * 0.5, G.py + 1);
+    });
+    ctx.textBaseline = "alphabetic";
+  }
+  $("brain").addEventListener("click", (e) => {
+    const rc = e.currentTarget.getBoundingClientRect(), x = e.clientX - rc.left, y = e.clientY - rc.top;
+    if (MODE === "guided") {
+      const g = GUIDE[gi];
+      if (!g.cut || gState !== "ask") return;
+      const G = geo();
+      if (Math.hypot(G.sc[0] - x, G.sc[1] - y) < G.U * 4.2) {
+        FlySim.setLesion(sim, g.cut, !isCut());
+        const old = $("go"); if (old && !isCut()) $("slot").replaceChildren();
+        refreshAsk();
+      }
+      return;
+    }
+    const R = Math.max(14, Math.min(B.w, B.h) * 0.04) * 1.6;
+    for (const n of NODES) {
+      const p = pos[n.id];
+      if (Math.hypot(p.x - x, p.y - y) < R) { FlySim.setLesion(sim, n.id, !sim.lesion[sim.idx[n.id]]); break; }
+    }
+  });
 
   // ---------- main loop ----------
   let last = performance.now();
@@ -607,23 +1012,29 @@
   function tick(dt) {
     const subSteps = Math.round(dt / FlySim.DT);
     for (let k = 0; k < subSteps; k++) { applyInputs(FlySim.DT); FlySim.step(sim, 1); }
-    // turn spikes into travelling particles (capped)
-    for (const i of sim.spikes) {
+    // free play: turn spikes into travelling particles (capped)
+    if (MODE === "free") for (const i of sim.spikes) {
       const id = NODES[i].id;
       if (particles.length < 260) (outEdges[id] || []).forEach((e) => particles.push({ a: id, b: e.b, t: 0, exc: e.w > 0 }));
     }
     sim.spikes.length = 0;
     updateFly(dt);
-    drawArena(); drawBrain();
+    drawArena(); drawBrain(dt);
   }
+  // deep links: #free (whole brain), #shot (settled feeding fly for the slide image), ?exp=3 (start at experiment 3), &run=1 (start it)
+  const query = new URLSearchParams(location.search), startAt = Math.max(1, Math.min(GUIDE.length, +query.get("exp") || 1)) - 1;
   resize();
-  if (location.hash === "#free") { reset(); setSlider("sug", 0.8); }
+  // the panes change height when the question wraps, so keep the canvases matched to them
+  if (window.ResizeObserver) new ResizeObserver(() => resize()).observe($("wires"));
+  if (location.hash === "#free") { setMode("free"); setSlider("sug", 0.8); }
   else if (location.hash === "#shot") {
-    // screenshot mode (used to make the slide image): a hungry fly feeding, brain already settled
-    reset(); setSlider("sug", 0.8); setSlider("hung", 0.6);
+    setMode("free"); setSlider("sug", 0.8); setSlider("hung", 0.6);
     for (let i = 0; i < 160; i++) tick(0.025);
   }
-  else showExp(0);
+  else {
+    showAsk(startAt);
+    if (query.get("run")) { if (GUIDE[startAt].cut) FlySim.setLesion(sim, GUIDE[startAt].cut, true); run(); }
+  }
   requestAnimationFrame(frame);
 })();
 </script>

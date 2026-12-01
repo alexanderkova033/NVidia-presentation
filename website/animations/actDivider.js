@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   var Art = (window.Art = window.Art || {});
-  var BG = '#07080a';
+  var BG = '#121212';
   var DW = 1280, DH = 720, LOOP = 4, FPS = 12.5;
 
   function prng(a) {
@@ -143,7 +143,7 @@
       ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(e.x + shift * 0.4, e.y + e.h, e.w * 0.6, 1);
     }
     var hole = ctx.createRadialGradient(640, 360, 120, 640, 360, 560);       // keep the centre dark
-    hole.addColorStop(0, 'rgba(7,8,10,0.96)'); hole.addColorStop(1, 'rgba(7,8,10,0)');
+    hole.addColorStop(0, 'rgba(18,18,18,0.96)'); hole.addColorStop(1, 'rgba(18,18,18,0)');
     ctx.save(); ctx.translate(640, 360); ctx.scale(1, 0.6); ctx.translate(-640, -360);
     ctx.fillStyle = hole; ctx.fillRect(-200, -400, DW + 400, DH + 800); ctx.restore();
   }

@@ -13,17 +13,25 @@ const { pathToFileURL } = require('url');
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const OUT = path.join(__dirname, '..', '..', '..', 'presentation', 'media');
 const names = process.argv.slice(2).length ? process.argv.slice(2) : ['cpuGpu', 'stockStory', 'flyBrain', 'journey', 'boardBrain', 'flyZoom', 'flyDecides',
-  'actDivider-I', 'actDivider-II', 'actDivider-III', 'actDivider-IV'];
+  'actDivider-I', 'actDivider-II', 'actDivider-III', 'actDivider-IV', 'trillionScale', 'crisis15', 'takeaways'];
 fs.mkdirSync(OUT, { recursive: true });
 
 // export size per animation (default 1280x720) and stills that are exported without a GIF
-const SIZE = { stockStory: [1920, 1080], cpuGpu: [1920, 1080], boardBrain: [1920, 1080], flyBrain: [1920, 1080] };
+const SIZE = { stockStory: [1920, 1080], cpuGpu: [1920, 1080], boardBrain: [1920, 1080], flyBrain: [1920, 1080],
+  trillionScale: [1920, 1080], crisis15: [1920, 1080], takeaways: [1920, 1080], journey: [1920, 1080], flyZoom: [1920, 1080], flyDecides: [1920, 1080],
+  'actDivider-I': [1920, 1080], 'actDivider-II': [1920, 1080], 'actDivider-III': [1920, 1080], 'actDivider-IV': [1920, 1080] };
 const PNG_ONLY = { flyBrain: true };
 
 let pending = null;
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   const name = u.searchParams.get('name');
+  if (req.method === 'GET' && u.pathname.startsWith('/media/')) {      // pictures for animations that draw existing stills
+    const file = path.join(OUT, path.basename(u.pathname));
+    if (!fs.existsSync(file)) { res.writeHead(404, { 'Access-Control-Allow-Origin': '*' }); res.end(); return; }
+    res.writeHead(200, { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'image/png' });
+    res.end(fs.readFileSync(file)); return;
+  }
   const chunks = [];
   req.on('data', (c) => chunks.push(c));
   req.on('end', () => {
