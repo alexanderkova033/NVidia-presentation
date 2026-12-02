@@ -103,17 +103,18 @@ function strip(s, file, alt, text, { band = 1.0, size = 22 } = {}) { // animatio
 // animations with their own baked-in text keep full size; the caption strip carries up to three lines
 const facts = (s, file, alt, text) => strip(s, file, alt, text, { band: 1.45, size: 18 });
 // animation on the left, key facts in a rail on the right (fading in one by one), a takeaway line underneath
-function rail(s, file, alt, items, text, { label = "Key numbers", source, btn } = {}) {
+function rail(s, file, alt, items, text, { label = "Key numbers", source, btn, reveal } = {}) {
   const iw = 8.75, ih = iw * 9 / 16, ix = 0.4, iy = 0.4, rx = ix + iw + 0.45, rw = W - rx - 0.45;
   const compact = items.length > 3, bigSize = compact ? 17 : 28, bigH = compact ? 0.34 : 0.62, smallSize = compact ? 12 : 14;
   s.addImage({ path: file, x: ix, y: iy, w: iw, h: ih, altText: alt, objectName: nm("static") });
   s.addText(label.toUpperCase(), T({ x: rx, y: iy + 0.02, w: rw, h: 0.3, fontFace: F.title, fontSize: 12, charSpacing: 2, color: C.lime, objectName: nm("static") }));
   const gap = (ih - 0.45) / items.length;
   items.forEach(([big, small, col], i) => {
-    const y = iy + 0.45 + i * gap, b = nb();
-    s.addShape(pres.shapes.LINE, { x: rx, y, w: rw, h: 0, line: { color: "333333", width: 1 }, objectName: nm("anim", b) });
-    s.addText(big, T({ x: rx, y: y + (compact ? 0.08 : 0.12), w: rw, h: bigH, fontFace: F.black, fontSize: bigSize, color: col || "FFFFFF", valign: "top", fit: "shrink", objectName: nm("anim", b) }));
-    s.addText(small, T({ x: rx, y: y + (compact ? 0.44 : 0.74), w: rw, h: gap - (compact ? 0.48 : 0.85), fontFace: F.body, fontSize: smallSize, color: C.nightText, valign: "top", objectName: nm("anim", b) }));
+    // reveal: each item waits for a click, so the class can guess first
+    const y = iy + 0.45 + i * gap, b = nb(), on = () => (reveal ? nm("click", i + 1) : nm("anim", b));
+    s.addShape(pres.shapes.LINE, { x: rx, y, w: rw, h: 0, line: { color: "333333", width: 1 }, objectName: on() });
+    s.addText(big, T({ x: rx, y: y + (compact ? 0.08 : 0.12), w: rw, h: bigH, fontFace: F.black, fontSize: bigSize, color: col || "FFFFFF", valign: "top", fit: "shrink", objectName: on() }));
+    s.addText(small, T({ x: rx, y: y + (compact ? 0.44 : 0.74), w: rw, h: gap - (compact ? 0.48 : 0.85), fontFace: F.body, fontSize: smallSize, color: C.nightText, valign: "top", objectName: on() }));
   });
   const tw = btn ? W - 2 * ix - 3.7 : W - 2 * ix;
   s.addText(text, T({ x: ix, y: iy + ih + 0.25, w: tw, h: H - iy - ih - 0.75, fontFace: F.title, fontSize: 21, color: "FFFFFF", valign: "top", objectName: nm("static") }));
@@ -270,9 +271,10 @@ say(divider("Act 2 · The machine", 2, "The machine", "How did NVIDIA get so big
     ["GPU", "Thousands of simple cores. Easy sums all at once, like 10,000 kids.", C.lime],
     ["AI = sums", "ChatGPT, Claude and Gemini were all trained by doing trillions of easy multiplications.", C.yellow],
   ], "AI is trillions of easy sums, and a GPU does thousands at once. That's why NVIDIA sells the shovels of the AI gold rush.", { label: "One genius vs 10,000 kids" });
-  say(s, ALEK, "1.5 min", "CPU vs GPU",
-    "Every computer has a CPU, the main processor. Think of it as one genius: very smart, but it does jobs one after another.\n\n" +
-    "A GPU, the kind of chip NVIDIA makes, is more like ten thousand kids who can only do easy sums, but all at the same time. [point] Watch: both get the same 10,000 jobs. The GPU is finished while the CPU has barely started.\n\n" +
+  say(s, ALEK, "2 min", "CPU vs GPU",
+    "Let's start with a race. [one volunteer at the board gets a card with 10 easy sums; 10 people in the front row get one sum each] You on your own, you ten together. Ready, go! [the row wins easily]\n\n" +
+    "That was a CPU against a GPU. Every computer has a CPU, the main processor. It's our volunteer: smart, but it does jobs one after another.\n\n" +
+    "A GPU, the kind of chip NVIDIA makes, is the front row times a thousand: thousands of simple workers doing easy sums all at the same time. [point] Same race on screen, 10,000 jobs each. The GPU is finished while the CPU has barely started.\n\n" +
     "Why does that matter? Because AI, ChatGPT, Gemini, all of them, is basically trillions of easy multiplications. Exactly what GPUs are good at.\n\n" +
     "So in the AI gold rush, NVIDIA isn't digging for gold. It sells the shovels. And everyone needs shovels.");
 }
@@ -281,14 +283,16 @@ say(divider("Act 2 · The machine", 2, "The machine", "How did NVIDIA get so big
 {
   const s = slide("Act 2 · The machine", "BLEED");
   rail(s, media("trillionScale.gif"), "Animation: a stack of $100 bills worth $5 trillion rising past the space station", [
-    ["Oct 29, 2025", "The first company in history worth $5 trillion.", C.lime],
-    ["> Germany", "Worth more than the whole yearly economy of Germany or Japan.", C.yellow],
-    ["≈ $3.6T today", "After November's crash: still one of the most valuable companies on Earth.", "FF6B5E"],
-  ], "$5 trillion in $100 bills is a stack 13 times higher than the space station. Counting it at $1 a second takes 158,000 years.", { label: "How big is $5 trillion?" });
-  say(s, ALEK, "1 min", "$5 trillion",
-    "On October 29th, 2025, that made NVIDIA the first company in history worth five trillion dollars. More than the whole yearly economy of Germany, or Japan.\n\n" +
-    "To picture it: in $100 bills, that's a stack about 5,460 kilometres high, 13 times higher than the space station. And if you counted it at a dollar a second, without ever sleeping, it would take you about 158,000 years.\n\n" +
-    "Even after November's crash, it's still worth around 3.6 trillion.");
+    ["5,460 km", "$5 trillion in $100 bills: a stack 13 times higher than the space station.", C.lime],
+    ["158,000 years", "To count it at $1 a second, without ever sleeping.", C.yellow],
+    ["> Germany", "More than Germany's or Japan's whole yearly economy. Even after the crash: about $3.6T.", "FF6B5E"],
+  ], "Guess first: stack $5 trillion in $100 bills. How high does it go? A house? Everest? Space?", { label: "How big is $5 trillion?", reveal: true });
+  say(s, ALEK, "1.5 min", "$5 trillion",
+    "Nicholas told you NVIDIA was the first company ever worth five trillion dollars. But what does five trillion actually look like?\n\n" +
+    "Guess with me. If you stacked it up in $100 bills, how high would it go? Taller than this building? Mount Everest? Space? [take three or four guesses]\n\n" +
+    "[click] About 5,460 kilometres. That's 13 times higher than the space station, which flies at around 400.\n\n" +
+    "[click] If you counted it at a dollar a second, without ever sleeping, it would take you about 158,000 years.\n\n" +
+    "[click] That's more than the whole yearly economy of Germany, or Japan. And even after November's crash, it's still worth around 3.6 trillion.");
 }
 
 // 11 · The money
@@ -318,33 +322,32 @@ say(divider("Act 2 · The machine", 2, "The machine", "How did NVIDIA get so big
 pres.addSection({ title: "Act 3 · The brain" });
 say(divider("Act 3 · The brain", 3, "The brain", "How does anything make a decision?", "actDivider-IV.gif", C.sky, `PART 2 OF 3 · ${ALEK.toUpperCase()}`),
   ALEK, "20 sec", "Act 3 opener",
-  "Act three: the brain. Those AI chips are loosely copying something nature built first: brains. So let's look at a real one. A very small one.");
+  "Act three: the brain. And yes, we're about to talk about a fly. Bear with me: it's not a detour.");
 
-// 14 · Fly zoom
+// 14 · Why a fly? Comes first, so the class knows why they're looking at a fly (act label and source are baked into the animation)
+{
+  const s = slide("Act 3 · The brain", "BLEED");
+  full(s, media("whyfly.gif"), "Why a fly: AI copies brains and runs on NVIDIA GPUs; brains are maths; cutting one key wire leaves a slower backup, like NVIDIA after Huang left");
+  say(s, ALEK, "1.5 min", "Why a fly?",
+    "Why a fly, in a talk about NVIDIA? Three reasons.\n\n" +
+    "One: the AI that runs on NVIDIA chips is built from \"neural networks\", loosely copied from real brain cells. That's the bet Huang made back in 2006.\n\n" +
+    "Two: scientists have just mapped a whole fly brain, and they needed AI, running on GPUs, to do it.\n\n" +
+    "Three, and this is the one to remember: the fly has one express wire for escaping danger. Cut it, and a slower backup takes over. The fly still escapes, just slower. On November 12th NVIDIA lost its express wire, Huang, and ran on a backup.\n\n" +
+    "So a fly's brain is NVIDIA's story in miniature. Let's look at one.");
+}
+
+// 15 · Fly zoom
 {
   const s = slide("Act 3 · The brain", "BLEED");
   rail(s, media("flyZoom.gif"), "Animation: zooming from a fruit fly into its brain and one firing neuron", [
     ["139,255", "neurons in one fruit-fly brain. Every one has been mapped.", C.lime],
     ["50 million", "connections between them, traced from 21 million microscope images.", C.sky],
     ["20 watts", "That's all your brain needs, like a dim bulb. One AI server rack needs over 100,000.", C.yellow],
-  ], "In 2024 scientists mapped the whole brain of a fruit fly. They needed AI to do it: the same kind of maths NVIDIA's chips run.", { label: "The whole map", source: "FlyWire Consortium, Nature (Oct 2024)" });
+  ], "Smaller than a poppy seed, yet it finds food, dodges your hand and flies. Now we can see every wire inside.", { label: "The whole map", source: "FlyWire Consortium, Nature (Oct 2024)" });
   say(s, ALEK, "1.5 min", "The fly brain",
-    "This is a fruit fly. Its brain is smaller than a poppy seed. In 2024 scientists finished mapping every single neuron in it: 139,255 neurons, and about 50 million connections between them.\n\n" +
+    "This is a fruit fly. Its brain is smaller than a poppy seed, and yet it finds food, dodges your hand and flies. In 2024 scientists finished mapping every single neuron in it: 139,255 neurons, and about 50 million connections, traced from 21 million microscope images.\n\n" +
     "[point at the neuron] Each neuron works like a tiny wire. When it fires, that's a spike, it passes a signal on to the next ones.\n\n" +
-    "Here's the link to NVIDIA: to trace all those wires, the scientists used AI to go through 21 million microscope images. The same kind of maths that runs on NVIDIA's chips.\n\n" +
-    "And look at the energy. Your brain runs on about 20 watts, like a dim light bulb. One AI server rack needs over 100,000.");
-}
-
-// 15 · Why a fly? (bridge between the fly and NVIDIA; act label and source are baked into the animation)
-{
-  const s = slide("Act 3 · The brain", "BLEED");
-  full(s, media("whyfly.gif"), "Why a fly: AI copies brains and runs on NVIDIA GPUs; brains are maths; cutting one key wire leaves a slower backup, like NVIDIA after Huang left");
-  say(s, ALEK, "1.5 min", "Why a fly?",
-    "So why a fly, in a talk about NVIDIA? Three reasons.\n\n" +
-    "One: AI \"neural networks\" are loosely modelled on neurons like these, and they run on NVIDIA GPUs. That's the bet Huang made back in 2006.\n\n" +
-    "Two: turning 21 million pictures into a wiring map took AI, exactly the kind of maths GPUs are built for.\n\n" +
-    "Three, and this is the one to remember: the fly has one express wire for escaping danger, called the Giant Fiber. Cut it, and a slower backup route takes over. The fly still escapes, just slower. On November 12th, NVIDIA lost its express wire, Huang, and kept running on a backup, the interim CEO.\n\n" +
-    "A fly's brain is NVIDIA's story in miniature.");
+    "And look at the energy. Your brain runs on about 20 watts, like a dim light bulb. One AI server rack needs over 100,000. Nature is still far better at this than NVIDIA.");
 }
 
 // 16 · Fly decides
@@ -413,14 +416,14 @@ say(divider("Act 4 · The crisis", 4, "Then, November 2026", "What happened, and
 {
   const s = slide("Act 4 · The crisis", "BLEED");
   facts(s, media("crisis15.gif"), "Animation: a calendar of Nov 8–23 2026 with NVIDIA's share price, newswire headlines and an empty chair for the 11 days without a CEO",
-    "The board (the group that hires and fires a CEO) let him go, then brought him back. Fly lesson 1, the person: NVIDIA lost its 'express wire' and ran on a backup for 11 days. The allegations are unproven, and an investigation is still going on.");
+    "Fly lesson 1, the person: like the fly with its express wire cut, NVIDIA kept going on a backup, just slower. In 8 days the stock fell from about $174 to $125.53: down 28%, over a trillion dollars. The allegations are unproven, and an investigation is still going on.");
   say(s, ED, "2 min", "15 days",
     "So here's what actually happened. [point as the calendar ticks]\n\n" +
     "November 8th: Huang publicly apologises for being unfaithful to his wife. Then reports say one of the people involved may be linked to Chinese intelligence. That is an allegation. It hasn't been proven, and an investigation is still going on.\n\n" +
     "November 12th: he resigns. The finance chief, Colette Kress, becomes interim CEO, and the stock falls 14% during the day.\n\n" +
     "November 17th: the board, the group that hires and fires a CEO, says it does not intend to bring him back. November 20th: the stock hits its low, $125.53.\n\n" +
     "And November 23rd: the board reverses and reinstates him, after what it called \"input from senior levels of the United States government\".\n\n" +
-    "Remember Aleksandr's fly? NVIDIA lost its express wire and ran on a backup for eleven days.\n\n" +
+    "Remember Aleksandr's fly, with its express wire cut? It still escaped, just slower. NVIDIA was the same. Kress kept the company running, and the chips kept shipping. But the day before he resigned, a share cost about $174. Eight days later it was $125.53: down 28%, more than a trillion dollars gone. That's what \"slower\" looked like.\n\n" +
     "And to be clear: we're not going to speculate about anyone's private life. We're only looking at what was reported, and what it did to the company.");
 }
 
@@ -443,31 +446,35 @@ say(divider("Act 4 · The crisis", 4, "Then, November 2026", "What happened, and
 {
   const s = slide("Act 4 · The crisis", "BLEED");
   facts(s, media("questions.gif"), "Animation: four open questions appear one by one, with a keyhole, stacked boxes, a bending ruler and broken chain links",
-    "Each question has a strong case on both sides. Pick one and argue it with your neighbour for 30 seconds. Remember: the allegations are reported claims, not proven facts.");
+    "Vote with your fingers: 1, 2, 3 or 4. We argue the winner: left half of the room says yes, right half says no. Remember: the allegations are reported claims, not proven facts.");
   say(s, ED, "3 min", "Four open questions",
-    "So, was it right? Here are four questions nobody has answered yet.\n\n" +
+    "So, was it right? Here are four questions nobody has answered yet. You pick which one we argue.\n\n" +
     "One: is a CEO's private life everyone's business? An affair is private. But what if the boss of a strategic company is allegedly close to a foreign intelligence asset?\n\n" +
     "Two: power at work. Reuters reported that one relationship was with an NVIDIA employee. Why do companies have rules about bosses and staff?\n\n" +
     "Three: do the rules bend for giants? The US was going to take a 25% cut of chip sales to China, and a company linked to NVIDIA's chips, Megaspeed, was blacklisted.\n\n" +
     "Four: can the board be trusted? November 17th: \"no intention\" of bringing him back. November 23rd: he's back. Investors are now suing.\n\n" +
-    "Pick one question and argue it with the person next to you. You've got 30 seconds. [wait, then take one view from each side of one question]");
+    "Vote with your fingers: one, two, three or four. [count; the most fingers wins]\n\n" +
+    "Question [number] it is. Left half of the room, you argue yes. Right half, you argue no. Thirty seconds to agree your best point with your neighbours. [wait]\n\n" +
+    "Left half, your best point? [one answer] Right half? [one answer] Anyone want to answer back? [one or two more, then move on]");
 }
 
 // 23 · Quiz 2 (click reveal)
 {
   const s = slide("Act 4 · The crisis", "LIGHT", { act: "Quiz 2 of 3 · shout it out" });
-  title(s, "How much did NVIDIA's stock jump the day Huang came back?", { size: 38, h: 1.5 });
-  ["+3%", "+13%", "+31%", "+103%"].forEach((o, i) => {
+  // asks something heard only once (slide 20); the +31% jump was already on slides 3, 7 and in the game
+  title(s, "Who ran NVIDIA during the 11 days without Huang?", { size: 38, h: 1.5 });
+  [["Chris Malachowsky", "a co-founder"], ["Colette Kress", "the finance chief"], ["A US official", "sent by the government"], ["Nobody", "the board voted on everything"]].forEach(([o, sub], i) => {
     const x = M + i * 3.0, b = nb();
-    s.addText("ABCD"[i], T({ x, y: 2.8, w: 2.6, h: 0.5, fontFace: F.title, fontSize: 20, color: C.dim, objectName: nm("anim", b) }));
-    s.addText(o, T({ x, y: 3.25, w: 2.8, h: 1.2, fontFace: F.black, fontSize: 52, color: "C9C5BD", objectName: nm("anim", b) }));
-    if (i === 2) s.addText(o, T({ x, y: 3.25, w: 2.8, h: 1.2, fontFace: F.black, fontSize: 52, color: C.green, objectName: nm("click", 1) }));
+    s.addText("ABCD"[i], T({ x, y: 2.5, w: 2.6, h: 0.5, fontFace: F.title, fontSize: 20, color: C.dim, objectName: nm("anim", b) }));
+    s.addText(o, T({ x, y: 2.95, w: 2.8, h: 1.0, fontFace: F.black, fontSize: 28, color: "C9C5BD", valign: "top", objectName: nm("anim", b) }));
+    if (i === 1) s.addText(o, T({ x, y: 2.95, w: 2.8, h: 1.0, fontFace: F.black, fontSize: 28, color: C.green, valign: "top", objectName: nm("click", 1) }));
+    s.addText(sub, T({ x, y: 3.95, w: 2.8, h: 0.5, fontFace: F.body, fontSize: 16, color: C.dim, valign: "top", objectName: nm("anim", b) }));
   });
-  s.addText("C. Its best day since 2003: about $950 billion of value added in one day, from a low of $125.53 three days before. It gave most of it back within two days.", T({ x: M, y: 4.75, w: W - 2 * M, h: 1.0, fontFace: F.body, fontSize: 21, color: C.text, valign: "top", objectName: nm("click", 1) }));
-  s.addText("Trap: +103% was how much NVIDIA's revenue grew last quarter, not the stock.", T({ x: M, y: 5.85, w: W - 2 * M, h: 0.5, fontFace: F.body, fontSize: 18, color: C.dim, valign: "top", objectName: nm("click", 1) }));
+  s.addText("B. Colette Kress, the finance chief, was interim CEO from Nov 12 to Nov 23: the 'backup route' that kept NVIDIA running.", T({ x: M, y: 4.75, w: W - 2 * M, h: 1.0, fontFace: F.body, fontSize: 21, color: C.text, valign: "top", objectName: nm("click", 1) }));
+  s.addText("Trap: Chris Malachowsky co-founded NVIDIA with Huang in 1993 (Act 1), but he wasn't the one chosen.", T({ x: M, y: 5.85, w: W - 2 * M, h: 0.5, fontFace: F.body, fontSize: 18, color: C.dim, valign: "top", objectName: nm("click", 1) }));
   say(s, ED, "1 min", "Quiz 2",
-    "Quick one. Shout it out. How much did NVIDIA's stock jump the day Huang came back? A: 3%. B: 13%. C: 31%. D: 103%. [let them shout] [click]\n\n" +
-    "It's C, 31%. Its best day since 2003: about $950 billion added in one day. And if you said D, 103% was how much revenue grew last quarter, not the stock.\n\n" +
+    "Quick one. Shout it out. Who ran NVIDIA during the eleven days without Huang? A: Chris Malachowsky, a co-founder. B: Colette Kress, the finance chief. C: an official sent by the US government. D: nobody, the board voted on everything. [let them shout] [click]\n\n" +
+    "It's B, Colette Kress. She was the backup route that kept NVIDIA running. And if you said A, good memory: Malachowsky co-founded NVIDIA with Huang back in 1993, but he wasn't the one chosen.\n\n" +
     "Nicholas started us off with a question. Time to ask it again.");
 }
 
@@ -503,8 +510,8 @@ startPart("Closing · all three", NIC, "The big vote again, one takeaway each, a
   facts(s, media("takeaways.gif"), "Animation: the fly lands on three pictures: the GPU race, the fly brain versus the board, and the stock crash",
     "The story isn't over. This week Huang answers Congress's questions about the alleged China links and the board's U-turn: closed-door House interviews on Dec 1–2, a public Senate hearing on Dec 3. The board's own investigation is still running.");
   say(s, "All three", "1.5 min", "Three things to take home",
-    "NICHOLAS: Three things to take home, one from each of us.\n\n" +
-    "ALEKSANDR: One, the machine. AI runs on NVIDIA because GPUs do thousands of sums at once, and Huang bet on that nearly 20 years early. Two, the brain. Brains and boards both decide by weighing signals. Add one signal, and the decision can flip.\n\n" +
+    "NICHOLAS: Three things to take home, one from each of us. One, the bet. AI runs on NVIDIA because GPUs do thousands of sums at once, and one man bet the company on that sixteen years before ChatGPT.\n\n" +
+    "ALEKSANDR: Two, the brain. Brains and boards both decide by weighing signals. Add one signal, like hunger or a phone call from the government, and the decision can flip.\n\n" +
     "EDWARD: Three, the power. A company worth trillions can hinge on one person, and on governments. And the story isn't over: this week Huang is answering questions from Congress, closed-door on December 1st and 2nd, and in a public Senate hearing on December 3rd.\n\n" +
     "[Check the news the day before and update if anything changed.]");
 }
@@ -538,12 +545,12 @@ pres.addSection({ title: "Presenter only" });
     T({ x: M, y: 1.1, w: W - 2 * M, h: 5.8, fontFace: F.body, fontSize: 14, color: C.text, valign: "top", objectName: nm("static") }));
 }
 {
-  const s = slide("Presenter only", "LIGHT", { act: "For the presenter (hidden) · who says what, about 43 minutes" });
+  const s = slide("Presenter only", "LIGHT", { act: "For the presenter (hidden) · who says what, about 45 minutes" });
   hidden.add(slideNo);
   const rows = [
     ["1–7", NIC, "Title, quick vote, stock story, Act 1: journey, the bets, quiz 1", "9"],
-    ["8–12", ALEK, "Act 2: GPUs, $5 trillion, the money, two risks", "5.5"],
-    ["13–17", ALEK, "Act 3: fly brain, why a fly, how a fly decides, the fly lab", "9.5"],
+    ["8–12", ALEK, "Act 2: CPU vs GPU race, guess the $5 trillion stack, the money, two risks", "6.5"],
+    ["13–17", ALEK, "Act 3: why a fly, the fly brain, how a fly decides, the fly lab", "9.5"],
     ["18–23", ED, "Act 4: trading game, 15 days, flip the decision, four questions, quiz 2", "12.5"],
     ["24–26", "All three", "Big vote and phone quiz (Nicholas), one takeaway each", "7.5"],
   ];
