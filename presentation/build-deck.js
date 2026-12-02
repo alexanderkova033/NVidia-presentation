@@ -635,7 +635,7 @@ function writeScripts() {
   writeSpeakerFiles(mins);
 }
 
-// one file per speaker (Markdown + printable HTML, + PDF when Chrome/Edge is installed) to send to each of them
+// one PDF per speaker to send to each of them, printed by Chrome/Edge from a temporary HTML page
 function writeSpeakerFiles(mins) {
   const all = PARTS.flatMap((p) => p.slides);
   const dir = path.join(__dirname, "scripts");
@@ -678,14 +678,12 @@ p{margin:.45em 0}.cue{color:#8a6d00;font-style:italic;font-size:10.5pt}.other{co
 </style></head><body><h1>Your script: ${who}</h1><p class="sub">NVIDIA, Jensen Huang and a fruit fly · slides ${slides.map((x) => x.no).join(", ")} · about ${total} minutes of the talk. Text in <span class="cue">[brackets]</span> is what to do, not what to say.</p>
 <ul class="cues">${cues.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>${body}</body></html>`;
     const base = path.join(dir, `Script - ${who}`);
-    fs.writeFileSync(base + ".html", html);
-    // plain Markdown copy for chat apps / editing
-    const md = [`# Your script: ${who}`, "", `Slides ${slides.map((x) => x.no).join(", ")} · about ${total} min. [Brackets] = what to do, not what to say.`, "", ...cues.map((c) => `- ${c}`), ""];
-    slides.forEach((x) => md.push(`## Slide ${x.no} · ${x.label} (about ${x.time})`, "", x.text, ""));
-    fs.writeFileSync(base + ".md", md.join("\n"));
     const chrome = ["C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"].find((p) => fs.existsSync(p));
-    if (chrome && !process.env.DECK_OUT) {
-      require("child_process").spawnSync(chrome, ["--headless=new", "--disable-gpu", "--no-pdf-header-footer", `--print-to-pdf=${base}.pdf`, "file:///" + (base + ".html").replace(/\\/g, "/")], { timeout: 60000 });
-    }
+    if (!chrome) { fs.writeFileSync(base + ".html", html); continue; } // no browser to print with: keep the page instead
+    if (process.env.DECK_OUT) continue; // test builds don't touch the PDFs
+    const tmp = path.join(require("os").tmpdir(), `nvidia-script-${who}.html`);
+    fs.writeFileSync(tmp, html);
+    require("child_process").spawnSync(chrome, ["--headless=new", "--disable-gpu", "--no-pdf-header-footer", `--print-to-pdf=${base}.pdf`, "file:///" + tmp.replace(/\\/g, "/")], { timeout: 60000 });
+    fs.unlinkSync(tmp);
   }
 }
