@@ -138,9 +138,12 @@ const NIC = "Nicholas", ALEK = "Aleksandr", ED = "Edward";
 const PARTS = [];
 let part = null;
 function startPart(title, lead, summary) { part = { title, lead, summary, slides: [] }; PARTS.push(part); }
-function say(s, who, time, label, text) {
-  s.addNotes(`${who.toUpperCase()} · about ${time}\n\n${text}`);
-  part.slides.push({ no: slideNo, who, time, label, text });
+// points: the 2–4 ideas to get across (a glance before you start). ask: backup facts if someone asks.
+// Inside text, a paragraph whose lines all start with "- " becomes a bullet list.
+function say(s, who, time, label, text, { points = [], ask = [] } = {}) {
+  const list = (head, xs) => (xs.length ? `${head}\n${xs.map((x) => "• " + x).join("\n")}\n\n` : "");
+  s.addNotes(`${who.toUpperCase()} · about ${time}\n\n${list("KEY POINTS", points)}${text.replace(/^- /gm, "• ")}${ask.length ? "\n\n" + list("IF SOMEONE ASKS", ask).trim() : ""}`);
+  part.slides.push({ no: slideNo, who, time, label, text, points, ask });
 }
 
 // ================================================================ PART 1 · NICHOLAS · OPENING + ACT 1
@@ -157,10 +160,15 @@ startPart("Part 1 · The man", NIC, "Opening, quick vote, the stock story, and A
   s.addText("How the world's most valuable chip company lost its boss, got him back, and what a fly's brain has to do with it.", T({ x: M, y: 4.7, w: 6.4, h: 1.3, fontFace: F.light, fontSize: 22, color: "C9CCD1", valign: "top", objectName: nm("static") }));
   s.addText(`${NIC}  ·  ${ALEK}  ·  ${ED}`, T({ x: M, y: 6.15, w: 6.4, h: 0.4, fontFace: F.title, fontSize: 16, color: C.nightText, objectName: nm("static") }));
   s.addText("That's a real fly brain on the right: 139,255 neurons.", T({ x: W - 5.6, y: H - 0.55, w: 5.3, h: 0.35, fontFace: F.body, fontSize: 13, color: C.lime, objectName: nm("static") }));
-  say(s, NIC, "30 sec", "Title",
+  say(s, NIC, "1 min", "Title",
     "Hi everyone. I'm Nicholas, and this is Aleksandr and Edward.\n\n" +
-    "Quick one first: hands up if you've heard of NVIDIA. [pause] OK, most of you. NVIDIA makes the chips that almost all of AI runs on: ChatGPT, Gemini, all of it.\n\n" +
-    "Last month its boss resigned. Eleven days later he was back in charge. Today we'll tell you how that happened, why it matters, and what that glowing thing on the right, a real fruit-fly brain, has to do with it.");
+    "Quick one first: hands up if you've heard of NVIDIA. [pause] OK, most of you. And hands up if you've used ChatGPT or Gemini. [pause] Then you've used NVIDIA, even if you didn't know it. It makes the chips that almost all of AI runs on.\n\n" +
+    "Last month its boss resigned. Eleven days later he was back in charge. Here's the plan for the next 45 minutes:\n\n" +
+    "- I'll tell you who that boss, Jensen Huang, is, and how he built NVIDIA.\n" +
+    "- Aleksandr explains why AI needs NVIDIA's chips, and then shows you the brain of a fruit fly. That's the glowing thing on the right.\n" +
+    "- Edward takes you through the crisis itself, and you'll get to trade the stock yourselves.\n\n" +
+    "And at the end, there's a quiz on your phones, so keep listening.",
+    { points: ["Introduce all three of you by name.", "Hook: the boss resigned, then came back 11 days later.", "Give the class the roadmap, so they know what's coming."] });
 }
 
 // 2 · Quick vote
@@ -175,7 +183,13 @@ const VOTE_Q = "A government should be allowed to help choose who runs a company
   say(s, NIC, "1 min", "Quick vote",
     "Before we tell you anything, we want your gut feeling. Here's the statement: [read it] \"A government should be allowed to help choose who runs a company like NVIDIA.\"\n\n" +
     "Hands up if you agree. [count roughly; Edward writes the number on the board] Thanks. And hands up if you disagree. [count]\n\n" +
-    "There's no right answer. Just remember where you stood, because we'll ask you exactly the same question at the end, and we want to see if anyone changes their mind.");
+    "There's no right answer. Just remember where you stood, because we'll ask you exactly the same question at the end, and we want to see if anyone changes their mind.\n\n" +
+    "Think about it while we go. On one side:\n\n" +
+    "- NVIDIA is a private company. Normally its board and its shareholders pick the boss.\n" +
+    "- But its chips are so important that governments treat them almost like weapons.\n\n" +
+    "Keep both in your head. By the end you'll know exactly why this question came up.",
+    { points: ["Get a gut reaction before they know the story.", "Make sure Edward writes the two numbers on the board: you need them for slide 24.", "No right answer: say it out loud, so people vote honestly."],
+      ask: ["Did the government really choose? The board said it reversed its decision after \"input from senior levels of the United States government\". What exactly was said hasn't been made public."] });
 }
 
 // 3 · Cold open
@@ -186,18 +200,26 @@ const VOTE_Q = "A government should be allowed to help choose who runs a company
     ["−14%", "Nov 12, 2026: the CEO resigns. The stock falls 14% during the day.", "FF6B5E"],
     ["+31%", "Nov 23, 2026: he's back. Its best day since 2003.", C.yellow],
   ], "NVIDIA's share price, Oct 2025 to Nov 2026 (stylised). Today it is around $151, about 38% below its peak.", { label: "One year, three numbers" });
-  say(s, NIC, "1 min", "The stock story",
+  say(s, NIC, "1.5 min", "The stock story",
     "[Say nothing for a few seconds while the line draws.]\n\n" +
-    "This is NVIDIA's share price over the last year. In October 2025 it became the first company in history worth five trillion dollars.\n\n" +
-    "[point at the crash] Then, on November 12th, its CEO, Jensen Huang, resigned, and the stock dropped 14% in a day. [point at the spike] Eleven days later he was back, and it jumped 31%. Today it's around $151, still well below its peak.\n\n" +
-    "So who is this man, and how can one person move a company worth trillions? That's Act 1.");
+    "This is NVIDIA's share price over the last year. A share is a tiny slice of the company: when people think NVIDIA's future looks better, they pay more for a slice, and the line goes up.\n\n" +
+    "The whole year comes down to three numbers:\n\n" +
+    "- $5 trillion: in October 2025 it became the first company in history worth that much.\n" +
+    "- Minus 14%: [point at the crash] on November 12th its CEO, Jensen Huang, resigned, and the stock dropped 14% in a day.\n" +
+    "- Plus 31%: [point at the spike] eleven days later he was back, and it jumped 31%. Its best day since 2003.\n\n" +
+    "Today it's around $151, still well below its peak.\n\n" +
+    "Think about that. One man leaves, and hundreds of billions of dollars disappear. He comes back, and they reappear. So who is this man, and how can one person move a company worth trillions? That's Act 1.",
+    { points: ["Let the animation breathe before you talk.", "Three numbers: $5 trillion, −14%, +31%.", "End on the question: how can one person matter that much?"],
+      ask: ["What's a company \"worth\"? The share price times the number of shares. That's called its market value.", "Why did it fall so much? Investors feared NVIDIA without its founder, who had run it for 33 years."] });
 }
 
 // ================================================================ ACT 1
 pres.addSection({ title: "Act 1 · The man" });
 say(divider("Act 1 · The man", 1, "The man in the leather jacket", "Who is Jensen Huang?", "actDivider-I.gif", C.yellow, `PART 1 OF 3 · ${NIC.toUpperCase()}`),
   NIC, "15 sec", "Act 1 opener",
-  "Act one: the man in the leather jacket. If you've ever seen him on stage, he's wearing the same black leather jacket. Every time.");
+  "Act one: the man in the leather jacket. If you've ever seen him on stage, he's wearing the same black leather jacket. Every time. It's become his trademark, a bit like Steve Jobs's black jumper.\n\n" +
+  "But the jacket isn't the interesting part. The interesting part is how he got there.",
+  { points: ["Short and light: one image, the leather jacket.", "Hand straight on to his life story."] });
 
 // 5 · Journey
 {
@@ -207,11 +229,16 @@ say(divider("Act 1 · The man", 1, "The man in the leather jacket", "Who is Jens
   const px = g.x0 + g.iw * 0.65;
   hero(s, photo("jensen-tall.jpg"), { x: px, y: 0, w: g.x0 + g.iw - px, h: g.ih }, { alt: "Jensen Huang, April 2026" });
   s.addText("Photo: A. Eidesvik, CC BY 4.0", T({ x: px + 0.12, y: g.ih - 0.32, w: 3.5, h: 0.25, fontFace: F.body, fontSize: 9, color: "FFFFFF", objectName: nm("static") }));
-  say(s, NIC, "2 min", "Jensen Huang's journey",
-    "Jensen Huang was born in 1963 in Tainan, in Taiwan. When he was about nine, his family sent him to America, and he ended up at a strict boarding school in rural Kentucky.\n\n" +
-    "As a teenager he worked at Denny's, the diner chain, washing dishes and waiting tables. He studied electrical engineering at Oregon State, then did a master's at Stanford.\n\n" +
-    "In 1993, when he was 30, he and two friends, Chris Malachowsky and Curtis Priem, planned a new chip company over meals at a Denny's in San Jose. That company was NVIDIA, and he ran it for the next 33 years.\n\n" +
-    "Most founders are long gone after 33 years. He never left. Until last month.");
+  say(s, NIC, "2.5 min", "Jensen Huang's journey",
+    "[point along the map as you go] Jensen Huang was born in 1963 in Tainan, in Taiwan. His life so far has four stops:\n\n" +
+    "- Kentucky: when he was about nine, his family sent him and his brother to America. They ended up at a strict boarding school in rural Kentucky, where one of his jobs was cleaning the toilets.\n" +
+    "- Oregon: as a teenager he worked at Denny's, the diner chain, washing dishes and waiting tables. Then he studied electrical engineering at Oregon State. That's where he met his wife, Lori: she was his lab partner.\n" +
+    "- Silicon Valley: he designed chips at AMD and LSI Logic, and did a master's at Stanford in the evenings.\n" +
+    "- San Jose, 1993: at 30, he and two friends, Chris Malachowsky and Curtis Priem, planned a new chip company over meals at a Denny's. That company was NVIDIA.\n\n" +
+    "Remember the name Malachowsky. It comes back in a quiz later.\n\n" +
+    "He ran NVIDIA for the next 33 years. Most founders are long gone after that long: they sell, retire, or get pushed out. He never left. Until last month.",
+    { points: ["From cleaning toilets and washing dishes to the head of a $5 trillion company.", "NVIDIA was planned in a Denny's in 1993, with Malachowsky and Priem.", "33 years in charge: almost no founder lasts that long."],
+      ask: ["Where does the name come from? From \"invidia\", Latin for envy. Early files were labelled NV, for \"next version\".", "Fun fact: he got the NVIDIA logo tattooed on his arm when the share price first hit $100."] });
 }
 
 // 6 · The bets
@@ -219,11 +246,16 @@ say(divider("Act 1 · The man", 1, "The man in the leather jacket", "Who is Jens
   const s = slide("Act 1 · The man", "BLEED");
   facts(s, media("bets.gif"), "Animation: NVIDIA's pulse nearly flatlines in the 1990s, then grows with each bet: CUDA 2006, AlexNet 2012, ChatGPT 2022",
     "In 2006 he bet NVIDIA on GPUs that can do any maths. Sixteen years later, ChatGPT made them the most wanted chips on Earth. He still runs it very personally: about 60 people report straight to him.");
-  say(s, NIC, "2 min", "The bets",
-    "This is the company's heartbeat. [point at the 1990s] NVIDIA's first chip flopped, and Huang says they were \"30 days from going out of business\". They survived by making graphics cards for video games.\n\n" +
-    "Then came the big bets. In 2006 he launched CUDA, which let his graphics chips do any kind of maths, not just games. Investors thought it was a waste of money.\n\n" +
-    "In 2012, researchers trained a breakthrough AI, called AlexNet, on two NVIDIA gaming cards. A lot of people call that the start of modern AI. And in 2022 ChatGPT arrived, and suddenly everyone needed NVIDIA chips. Sixteen years from the bet to the boom.\n\n" +
-    "One more thing: he runs NVIDIA very personally. About 60 people report straight to him. Investors call that \"key-person risk\": if he goes, what happens? Keep that in mind. Edward comes back to it.");
+  say(s, NIC, "2.5 min", "The bets",
+    "This is the company's heartbeat. [point at the 1990s] It nearly stopped. NVIDIA's first chip flopped, and Huang says they were \"30 days from going out of business\". They survived by making graphics cards for video games.\n\n" +
+    "Then he made three bets. Watch the pulse grow with each one:\n\n" +
+    "- 2006, CUDA: [point] software that let his graphics chips do any kind of maths, not just games. It cost a fortune, and investors thought it was a waste of money.\n" +
+    "- 2012, AlexNet: [point] researchers trained a breakthrough AI on two NVIDIA gaming cards. A lot of people call that the start of modern AI.\n" +
+    "- 2022, ChatGPT: [point] suddenly every tech company in the world needed NVIDIA chips, and couldn't get enough of them.\n\n" +
+    "Sixteen years from the bet to the boom. That's how patient he was.\n\n" +
+    "One more thing: he runs NVIDIA very personally. About 60 people report straight to him. In most big companies, it's closer to ten. Investors call that \"key-person risk\": if he goes, what happens? Keep that in mind. Edward comes back to it.",
+    { points: ["Near-death in the 1990s, then three bets: CUDA, AlexNet, ChatGPT.", "Sixteen years between the bet and the payoff.", "Plant \"key-person risk\": Edward needs it in Act 4."],
+      ask: ["What is CUDA, really? Free software that lets programmers use a GPU for any maths. Millions of developers learned it, which is a big reason rivals struggle to catch up.", "What was AlexNet? A program that learned to recognise objects in photos. In 2012 it won a big image-recognition contest by a huge margin, trained on two GeForce GTX 580 gaming cards."] });
 }
 
 // 7 · Quiz 1 real or fake (click reveals)
@@ -246,14 +278,18 @@ const HEADLINES = [
     s.addText(why, T({ x: x + 0.65, y: y + 1.02, w: 5.2, h: 0.4, fontFace: F.body, fontSize: 14, color: real ? C.green : C.red, valign: "top", objectName: nm("click", i + 1) }));
   });
   say(s, NIC, "2 min", "Quiz 1: real or fake",
-    "Quick quiz. Six headlines: some real, some fake. Hands up for real, hands down for fake.\n\n" +
-    "Number one: [read it]. Real or fake? [hands] [click] Real, and you'll see how in Act 4.\n" +
-    "Number two: [read] [hands] [click] Fake, sadly.\n" +
-    "Number three: [read] [hands] [click] Real.\n" +
-    "Number four: [read] [hands] [click] Real. Aleksandr is going to show you that brain.\n" +
-    "Number five: [read] [hands] [click] Fake.\n" +
-    "Number six: [read] [hands] [click] Real. More than a billion dollars a day.\n\n" +
-    "Which raises the obvious question: how does a chip company make that much money? Aleksandr.");
+    "Quick quiz. Six headlines: some real, some fake. Hands up for real, hands down for fake. Fair warning: the real ones are stranger than the fake ones.\n\n" +
+    "[for each one: read it out, count hands, then click to reveal]\n\n" +
+    "- Number one: the board says no, then brings him back six days later. Real, and you'll see how in Act 4.\n" +
+    "- Number two: a chip named after Taylor Swift. Fake, sadly. The next chip is named after Vera Rubin, an astronomer.\n" +
+    "- Number three: the stock jumps 31% in one day. Real. Its best day in more than 20 years.\n" +
+    "- Number four: a whole fly brain inside a computer. Real. Aleksandr is going to show you that brain.\n" +
+    "- Number five: NVIDIA buys TikTok. Fake.\n" +
+    "- Number six: more than a billion dollars a day. Real. $115.8 billion in three months.\n\n" +
+    "[if most of the room got one wrong, say so: \"Most of you thought that was fake!\"]\n\n" +
+    "Which raises the obvious question: how does a chip company make that much money? Aleksandr.",
+    { points: ["Keep the pace up: read, hands, click. About 15 seconds each.", "React to the room when lots of people get one wrong.", "Hand over to Aleksandr with the money question."],
+      ask: ["Is the fly brain really run in a computer? Yes. In 2024 researchers simulated the mapped brain, and it correctly predicted which neurons fire when the fly tastes sugar (Shiu et al., Nature 2024)."] });
 }
 
 // ================================================================ PART 2 · ALEKSANDR · ACT 2 + ACT 3
@@ -261,7 +297,9 @@ pres.addSection({ title: "Act 2 · The machine" });
 startPart("Part 2 · The machine and the brain", ALEK, "Act 2: why AI runs on NVIDIA chips and how much money that makes. Act 3: the fruit-fly brain and the fly lab.");
 say(divider("Act 2 · The machine", 2, "The machine", "How did NVIDIA get so big?", "actDivider-II.gif", C.lime, `PART 2 OF 3 · ${ALEK.toUpperCase()}`),
   ALEK, "15 sec", "Act 2 opener",
-  "Thanks, Nicholas. Act two: the machine. How did a company that made graphics cards for video games end up worth more than most countries' economies?");
+  "Thanks, Nicholas. Act two: the machine. How did a company that made graphics cards for video games end up worth more than most countries' economies?\n\n" +
+  "To answer that, we need to look inside a computer. And I need a volunteer.",
+  { points: ["Thank Nicholas: a clean handover.", "One question for the whole act: how did a games company get this big?", "Line up your volunteer for the race."] });
 
 // 9 · CPU vs GPU
 {
@@ -275,8 +313,14 @@ say(divider("Act 2 · The machine", 2, "The machine", "How did NVIDIA get so big
     "Let's start with a race. [one volunteer at the board gets a card with 10 easy sums; 10 people in the front row get one sum each] You on your own, you ten together. Ready, go! [the row wins easily]\n\n" +
     "That was a CPU against a GPU. Every computer has a CPU, the main processor. It's our volunteer: smart, but it does jobs one after another.\n\n" +
     "A GPU, the kind of chip NVIDIA makes, is the front row times a thousand: thousands of simple workers doing easy sums all at the same time. [point] Same race on screen, 10,000 jobs each. The GPU is finished while the CPU has barely started.\n\n" +
-    "Why does that matter? Because AI, ChatGPT, Gemini, all of them, is basically trillions of easy multiplications. Exactly what GPUs are good at.\n\n" +
-    "So in the AI gold rush, NVIDIA isn't digging for gold. It sells the shovels. And everyone needs shovels.");
+    "Why does that matter? Because of how AI works:\n\n" +
+    "- An AI like ChatGPT is a giant list of numbers, billions of them.\n" +
+    "- Training it means multiplying and adding those numbers, again and again, trillions of times.\n" +
+    "- Every single sum is easy. There are just unbelievably many of them, which is exactly what GPUs are good at.\n\n" +
+    "Games needed the same thing: millions of pixels, each one a simple sum. That's why a graphics-card company was ready when AI arrived.\n\n" +
+    "So in the AI gold rush, NVIDIA isn't digging for gold. It sells the shovels. And everyone needs shovels.",
+    { points: ["The race makes the idea physical: one fast worker against many simple ones.", "AI is trillions of easy sums, so GPUs win.", "Gold rush: NVIDIA sells the shovels."],
+      ask: ["How many cores? A laptop CPU has about 8 to 16. One of NVIDIA's top AI chips has around 17,000 small ones.", "Why not just use lots of CPUs? For this kind of work they're far slower and use much more power per sum."] });
 }
 
 // 10 · $5 trillion
@@ -292,7 +336,10 @@ say(divider("Act 2 · The machine", 2, "The machine", "How did NVIDIA get so big
     "Guess with me. If you stacked it up in $100 bills, how high would it go? Taller than this building? Mount Everest? Space? [take three or four guesses]\n\n" +
     "[click] About 5,460 kilometres. That's 13 times higher than the space station, which flies at around 400.\n\n" +
     "[click] If you counted it at a dollar a second, without ever sleeping, it would take you about 158,000 years.\n\n" +
-    "[click] That's more than the whole yearly economy of Germany, or Japan. And even after November's crash, it's still worth around 3.6 trillion.");
+    "[click] That's more than the whole yearly economy of Germany, or Japan. And even after November's crash, it's still worth around 3.6 trillion.\n\n" +
+    "[if someone guessed space, give them the credit: \"You were right!\"]",
+    { points: ["Make them guess before you click.", "Three pictures: 5,460 km of bills, 158,000 years of counting, bigger than Germany.", "Don't repeat \"first $5 trillion company\": Nicholas already said it."],
+      ask: ["How did you work it out? $5 trillion is 50 billion $100 bills. Each one is 0.109 mm thick, so the stack is about 5,460 km.", "Where does $3.6 trillion come from? About 24 billion shares at around $151 each."] });
 }
 
 // 11 · The money
@@ -300,10 +347,15 @@ say(divider("Act 2 · The machine", 2, "The machine", "How did NVIDIA get so big
   const s = slide("Act 2 · The machine", "BLEED");
   facts(s, media("money.gif"), "Animation: a counter of more than $1 billion a day beside yearly revenue stacks growing from $27B to $215.9B",
     "More than $1 billion every day of the quarter, and yearly sales up 8 times in three years. $107.6B of last quarter's $115.8B came from data centres: warehouses full of AI computers. Next quarter's forecast: about $130B.");
-  say(s, ALEK, "1 min", "The money",
-    "Where does the money come from? Last quarter NVIDIA took in $115.8 billion. That's up 103% on a year earlier, and more than a billion dollars every single day.\n\n" +
-    "[point at the stacks] Its yearly sales went from 27 billion to almost 216 billion in three years. Eight times bigger.\n\n" +
-    "And almost all of it, $107.6 billion last quarter, came from data centres: huge warehouses full of AI computers. For next quarter they expect about $130 billion.");
+  say(s, ALEK, "1.5 min", "The money",
+    "So where does all that value come from? Selling shovels. Lots of them. Three numbers:\n\n" +
+    "- $115.8 billion: [point at the counter] what NVIDIA took in last quarter, in just three months. That's up 103% on a year earlier, and more than a billion dollars every single day.\n" +
+    "- Eight times: [point at the stacks] its yearly sales went from 27 billion to almost 216 billion in three years.\n" +
+    "- $107.6 billion: how much of last quarter's money came from data centres, huge warehouses full of AI computers. Gaming, where NVIDIA started, is now a small part.\n\n" +
+    "Who buys all this? Mostly a handful of giants: Microsoft, Google, Amazon, Meta, OpenAI. They're racing each other to build bigger AI, and they all need NVIDIA chips.\n\n" +
+    "For next quarter, NVIDIA expects about $130 billion. So is anything going to stop it?",
+    { points: ["Over $1 billion a day: let that number land.", "Almost all of it comes from data centres, not games.", "A few huge customers, all racing each other."],
+      ask: ["What's a data centre? A warehouse full of servers that companies like Microsoft, Google and Amazon use, and rent out, to run AI and websites.", "Revenue or profit? This is revenue, the money coming in. NVIDIA keeps more than half of it as profit, which is very unusual."] });
 }
 
 // 12 · Risks
@@ -311,29 +363,42 @@ say(divider("Act 2 · The machine", 2, "The machine", "How did NVIDIA get so big
   const s = slide("Act 2 · The machine", "BLEED");
   facts(s, media("risks.gif"), "Animation: two risks, money going in a loop between NVIDIA and its customers, and China behind a 25% toll gate",
     "If NVIDIA hands you money to buy NVIDIA chips, are those sales real? And China, the second-biggest economy, is now almost closed to its best chips. Meanwhile the next chip, Vera Rubin (72 GPUs in one rack working as one), is shipping.");
-  say(s, ALEK, "1.5 min", "Two risks",
+  say(s, ALEK, "2 min", "Two risks",
     "So is it unstoppable? Not quite. Two big risks.\n\n" +
-    "First, money that goes in circles. NVIDIA has been investing in its own customers: a planned $100 billion with OpenAI, which has since stalled, $5 billion in Intel, and a $20 billion deal with the chip start-up Groq. Those companies then buy NVIDIA chips. Critics ask: if NVIDIA hands you the money to buy its chips, how real is that demand?\n\n" +
-    "Second, China. The US treats top AI chips almost like weapons. In December 2025 it let NVIDIA sell one chip, the H200, to China, with a 25% cut for the US government. China pushed back, and NVIDIA now expects zero dollars from Chinese data centres. Keep China in mind: it comes back in Edward's part.\n\n" +
-    "Meanwhile the next chip, Vera Rubin, is already shipping. It's named after the astronomer who found evidence of dark matter.");
+    "Risk one: money that goes in circles. [point at the loop]\n\n" +
+    "- NVIDIA has been investing in its own customers: a planned $100 billion with OpenAI, which has since stalled, $5 billion in Intel, and a $20 billion deal with the chip start-up Groq.\n" +
+    "- Those companies then use money like that to buy NVIDIA chips.\n" +
+    "- Critics ask: if NVIDIA hands you the money to buy its chips, how real is that demand?\n\n" +
+    "Risk two: China. [point at the toll gate]\n\n" +
+    "- The US treats top AI chips almost like weapons, and limits who can buy them.\n" +
+    "- In December 2025 it let NVIDIA sell one chip, the H200, to China, with a 25% cut for the US government.\n" +
+    "- China pushed back, and NVIDIA now expects zero dollars from Chinese data centres.\n\n" +
+    "Keep China in mind: it comes back in Edward's part.\n\n" +
+    "Meanwhile NVIDIA keeps moving. The next chip, Vera Rubin, is already shipping: 72 GPUs in one rack, working as one giant chip. It's named after the astronomer who found evidence of dark matter.",
+    { points: ["Two risks: circular money, and China.", "Plant China clearly: Edward needs it in Act 4.", "End on Vera Rubin: NVIDIA keeps moving."],
+      ask: ["Why does the US limit chip sales to China? It worries the chips would help China's military and its AI race.", "Is circular money illegal? No. It's common for companies to invest in partners. The worry is that it can make demand look bigger than it really is."] });
 }
 
 // ================================================================ ACT 3
 pres.addSection({ title: "Act 3 · The brain" });
 say(divider("Act 3 · The brain", 3, "The brain", "How does anything make a decision?", "actDivider-IV.gif", C.sky, `PART 2 OF 3 · ${ALEK.toUpperCase()}`),
   ALEK, "20 sec", "Act 3 opener",
-  "Act three: the brain. And yes, we're about to talk about a fly. Bear with me: it's not a detour.");
+  "Act three: the brain. So far we've talked about machines that do sums. But the whole idea of AI came from something much older: brains.\n\n" +
+  "And yes, we're about to talk about a fly. Bear with me: it's not a detour.",
+  { points: ["Bridge from machines to brains.", "Get the laugh about the fly, then promise it matters."] });
 
 // 14 · Why a fly? Comes first, so the class knows why they're looking at a fly (act label and source are baked into the animation)
 {
   const s = slide("Act 3 · The brain", "BLEED");
   full(s, media("whyfly.gif"), "Why a fly: AI copies brains and runs on NVIDIA GPUs; brains are maths; cutting one key wire leaves a slower backup, like NVIDIA after Huang left");
   say(s, ALEK, "1.5 min", "Why a fly?",
-    "Why a fly, in a talk about NVIDIA? Three reasons.\n\n" +
-    "One: the AI that runs on NVIDIA chips is built from \"neural networks\", loosely copied from real brain cells. That's the bet Huang made back in 2006.\n\n" +
-    "Two: scientists have just mapped a whole fly brain, and they needed AI, running on GPUs, to do it.\n\n" +
-    "Three, and this is the one to remember: the fly has one express wire for escaping danger. Cut it, and a slower backup takes over. The fly still escapes, just slower. On November 12th NVIDIA lost its express wire, Huang, and ran on a backup.\n\n" +
-    "So a fly's brain is NVIDIA's story in miniature. Let's look at one.");
+    "Why a fly, in a talk about NVIDIA? Three reasons. [point at each one as it appears]\n\n" +
+    "- One, AI copies brains: the AI that runs on NVIDIA chips is built from \"neural networks\", loosely copied from real brain cells. That's what Huang's 2006 bet ended up powering.\n" +
+    "- Two, brains need AI: scientists have just mapped a whole fly brain, and they needed AI, running on GPUs, to do it.\n" +
+    "- Three, and this is the one to remember: the fly has one express wire for escaping danger. Cut it, and a slower backup takes over. The fly still escapes, just slower. On November 12th NVIDIA lost its express wire, Huang, and ran on a backup.\n\n" +
+    "So a fly's brain is NVIDIA's story in miniature. Let's look at one.",
+    { points: ["Three links: AI copies brains, brains need AI, the express wire.", "Reason three matters most: it's the thread through to Edward's part."],
+      ask: ["Are AI networks really like brains? Only loosely. An artificial neuron is a simple sum. A real one is far more complicated."] });
 }
 
 // 15 · Fly zoom
@@ -346,8 +411,14 @@ say(divider("Act 3 · The brain", 3, "The brain", "How does anything make a deci
   ], "Smaller than a poppy seed, yet it finds food, dodges your hand and flies. Now we can see every wire inside.", { label: "The whole map", source: "FlyWire Consortium, Nature (Oct 2024)" });
   say(s, ALEK, "1.5 min", "The fly brain",
     "This is a fruit fly. Its brain is smaller than a poppy seed, and yet it finds food, dodges your hand and flies. In 2024 scientists finished mapping every single neuron in it: 139,255 neurons, and about 50 million connections, traced from 21 million microscope images.\n\n" +
-    "[point at the neuron] Each neuron works like a tiny wire. When it fires, that's a spike, it passes a signal on to the next ones.\n\n" +
-    "And look at the energy. Your brain runs on about 20 watts, like a dim light bulb. One AI server rack needs over 100,000. Nature is still far better at this than NVIDIA.");
+    "[point at the neuron] Each neuron works like a tiny wire:\n\n" +
+    "- It collects signals from the neurons connected to it.\n" +
+    "- If the signals add up to enough, it fires. That's called a spike.\n" +
+    "- The spike passes a signal on to the next neurons, and so on, until the fly does something.\n\n" +
+    "Sound familiar? Adding up signals is exactly the kind of easy sum GPUs are good at.\n\n" +
+    "And look at the energy. Your brain runs on about 20 watts, like a dim light bulb. One AI server rack needs over 100,000. Nature is still far better at this than NVIDIA.",
+    { points: ["139,255 neurons, 50 million connections, all mapped.", "A neuron adds up signals and fires: the same kind of maths as a GPU.", "Energy: 20 watts against 100,000. Nature still wins."],
+      ask: ["How did they map it? The brain was cut into about 7,000 ultra-thin slices and photographed with an electron microscope. AI traced the wires, and hundreds of people checked its work.", "And a human brain? About 86 billion neurons, more than 600,000 times as many as a fly's."] });
 }
 
 // 16 · Fly decides
@@ -358,11 +429,16 @@ say(divider("Act 3 · The brain", 3, "The brain", "How does anything make a deci
     ["Giant Fiber", "The fly's express wire for escape: from shadow to take-off in milliseconds.", "FF6B5E"],
     ["Hunger", "Body state changes the weights: a starving fly eats bitter food it would normally refuse.", C.yellow],
   ], "Sugar says eat. A shadow says run. Running wins, in milliseconds.", { label: "How a brain decides", source: "von Reyn et al., Nature Neuroscience (2014)" });
-  say(s, ALEK, "1 min", "How a fly decides",
-    "So how does a brain actually decide? By weighing signals. Some push towards an action, some put the brakes on, and the strongest one wins.\n\n" +
-    "Here the sugar says \"eat\". Then a shadow appears, maybe a bird, and that says \"run\". Danger beats dinner, through the Giant Fiber, in milliseconds.\n\n" +
-    "But the weights can change. A fly that's starving will eat bitter food it would normally refuse: hunger turns the \"yuck\" signal down.\n\n" +
-    "Remember that starving fly. It's going to explain a board of directors.");
+  say(s, ALEK, "1.5 min", "How a fly decides",
+    "So how does a brain actually decide? By weighing signals. Three rules:\n\n" +
+    "- Push or brake: some signals push towards an action, some put the brakes on, and the strongest one wins.\n" +
+    "- The express wire: some signals are so urgent they get a fast lane. For escaping, that's a neuron called the Giant Fiber.\n" +
+    "- Hunger: the body's state changes how much each signal counts.\n\n" +
+    "[point at the animation] Here the sugar says \"eat\". Then a shadow appears, maybe a bird, and that says \"run\". Danger beats dinner, through the Giant Fiber, in milliseconds.\n\n" +
+    "Now the third rule. A fly that's starving will eat bitter food it would normally refuse: hunger turns the \"yuck\" signal down. Same food, same fly, different decision.\n\n" +
+    "Remember that starving fly. It's going to explain a board of directors.",
+    { points: ["Three rules: push or brake, the express wire, hunger.", "The starving fly is the key image: one extra signal flips the decision.", "Tease it: \"It's going to explain a board of directors.\""],
+      ask: ["Why is the Giant Fiber so fast? It's one of the thickest neurons in the fly, and thicker wires carry signals faster."] });
 }
 
 // 17 · The lab
@@ -377,14 +453,20 @@ say(divider("Act 3 · The brain", 3, "The brain", "How does anything make a deci
   ], "Your turn: predict what the fly does, then look inside its brain.", { label: "5 experiments", btn: ["Open the fly lab", LINK + "fly-brain-lab/index.html"] });
   say(s, ALEK, "5 min", "The fly lab",
     "Now it's your turn. [click \"Open the fly lab\"; it opens the live site, so you need internet]\n\n" +
-    "This is a simplified model of real fly circuits. In each experiment you predict what the fly will do, then we run it and look inside its brain.\n\n" +
-    "Experiment 1, taste test: a hungry fly finds sugar. What does it do? [take predictions, run] Easy: it eats.\n\n" +
-    "Experiment 2: this fly has just eaten, and the sugar has something bitter in it. [predict, run] It walks away.\n\n" +
-    "Experiment 3, and this is the important one: same bitter sugar, but now the fly is starving. Who thinks it eats? Who thinks it walks away? [run] It eats. Hunger turned the bitter signal down. Same food, different decision.\n\n" +
-    "Experiment 4: the fly is eating and a bird's shadow swoops in. [predict, run] Escape, instantly. Danger beats dinner.\n\n" +
-    "Experiment 5: we cut the express wire, the Giant Fiber. Same meal, same shadow. Will it still escape? [predict, run] Yes, but slower. The backup route took over.\n\n" +
-    "Hold on to that, because it's exactly what happened to NVIDIA in November. Edward.\n\n" +
-    "[Short on time: experiments 1, 3 and 5 only.]");
+    "This is a simplified model of real fly circuits. Each experiment works the same way:\n\n" +
+    "- You predict what the fly will do. Hands up for each option.\n" +
+    "- We run it and watch the fly.\n" +
+    "- Then we look inside its brain and see which signals won.\n\n" +
+    "[for each: read the setup, take predictions, run, then point at the brain view]\n\n" +
+    "- Experiment 1, taste test: a hungry fly finds sugar. Easy: it eats. The sugar signal pushes, nothing brakes.\n" +
+    "- Experiment 2, bitter sugar: this fly has just eaten, and the sugar has something bitter in it. It walks away. The bitter signal brakes harder than the sugar pushes.\n" +
+    "- Experiment 3, and this is the important one: same bitter sugar, but now the fly is starving. Who thinks it eats? Who thinks it walks away? It eats. Hunger turned the bitter signal down. Same food, different decision.\n" +
+    "- Experiment 4, shadow attack: the fly is eating and a bird's shadow swoops in. Escape, instantly. Danger beats dinner.\n" +
+    "- Experiment 5: we cut the express wire, the Giant Fiber. Same meal, same shadow. Will it still escape? Yes, but slower. The backup route took over.\n\n" +
+    "Two things to hold on to: one extra signal can flip a decision, and losing the express wire makes you slower, not dead. That's exactly what happened to NVIDIA in November. Edward.\n\n" +
+    "[Short on time: experiments 1, 3 and 5 only.]",
+    { points: ["Always predict first. That's what makes it fun.", "Experiments 3 and 5 are the ones that matter for Edward's part.", "Hand over with the two lessons: one extra signal, and slower, not dead."],
+      ask: ["Is this the real fly brain? It's a simplified model inspired by real fly circuits, not the full 139,255-neuron map.", "If the lab won't load: talk through experiments 3 and 5 using the slide."] });
 }
 
 // ================================================================ PART 3 · EDWARD · ACT 4
@@ -393,7 +475,12 @@ startPart("Part 3 · The crisis", ED, "Act 4: the trading game, the 15 days, how
 say(divider("Act 4 · The crisis", 4, "Then, November 2026", "What happened, and was it right?", "actDivider-III.gif", "FF6B5E", `PART 3 OF 3 · ${ED.toUpperCase()}`),
   ED, "20 sec", "Act 4 opener",
   "Thanks, Aleksandr. Act four. Everything you've heard so far, the man, the money, the brain, collides in November 2026.\n\n" +
-  "Fair warning: some of this is about allegations. We'll be careful to say what's proven and what isn't.");
+  "Fair warning: some of this is about allegations. We'll be careful to say what's proven and what isn't.\n\n" +
+  "Here's how this part works:\n\n" +
+  "- First, you live through it, as investors.\n" +
+  "- Then I'll tell you what really happened, day by day.\n" +
+  "- And then you decide whether it was right.",
+  { points: ["Thank Aleksandr, and tie the three acts together: the man, the money, the brain.", "Set a careful tone: allegations aren't facts.", "Roadmap: play it, learn it, judge it."] });
 
 // 19 · Trade the crisis
 {
@@ -406,10 +493,17 @@ say(divider("Act 4 · The crisis", 4, "Then, November 2026", "What happened, and
   say(s, ED, "4 min", "Trade the crisis",
     "Before I tell you what happened, you're going to live through it, as investors.\n\n" +
     "[split the class into four teams by rows] You're team A, you're B, C, and D. It's November 11th, 2026. Every team starts with $1,000 in cash and 5 NVIDIA shares, at about $174 each.\n\n" +
-    "I'll show you a real headline from the next two weeks. For each one, decide as a team: buy, sell or hold, and how many shares, one to three. Then we'll see what the stock really did. Most money at the end wins.\n\n" +
-    "[click \"Start the game\"; about 30 seconds per round]\n\n" +
+    "The rules:\n\n" +
+    "- I show you a real headline from the next two weeks.\n" +
+    "- As a team, you decide: buy, sell or hold, and how many shares, one to three.\n" +
+    "- Then we see what the stock really did, and your money goes up or down.\n" +
+    "- Most money at the end of round 6 wins.\n\n" +
+    "[click \"Start the game\"; about 30 seconds per round. Ask one team each round why they chose what they did.]\n\n" +
     "[after round 6] And the winner is… [read the scores] Remember the stock line Nicholas showed at the very start? That was the answer key all along.\n\n" +
-    "[Short on time: rounds 1, 3 and 5 only.]");
+    "Notice how you felt: the panic when he left, the relief when he came back. Real investors felt exactly the same, with real money.\n\n" +
+    "[Short on time: rounds 1, 3 and 5 only.]",
+    { points: ["Get the teams set up fast: rows make it easy.", "Keep each round to about 30 seconds, and ask one team for its reason.", "Link the feeling of the game to real investors."],
+      ask: ["Why only 1 to 3 shares? It keeps the game fair and stops one team going all-in on a lucky guess.", "Where do the prices come from? Each round uses the real price after that headline."] });
 }
 
 // 20 · 15 days
@@ -417,14 +511,17 @@ say(divider("Act 4 · The crisis", 4, "Then, November 2026", "What happened, and
   const s = slide("Act 4 · The crisis", "BLEED");
   facts(s, media("crisis15.gif"), "Animation: a calendar of Nov 8–23 2026 with NVIDIA's share price, newswire headlines and an empty chair for the 11 days without a CEO",
     "Fly lesson 1, the person: like the fly with its express wire cut, NVIDIA kept going on a backup, just slower. In 8 days the stock fell from about $174 to $125.53: down 28%, over a trillion dollars. The allegations are unproven, and an investigation is still going on.");
-  say(s, ED, "2 min", "15 days",
-    "So here's what actually happened. [point as the calendar ticks]\n\n" +
-    "November 8th: Huang publicly apologises for being unfaithful to his wife. Then reports say one of the people involved may be linked to Chinese intelligence. That is an allegation. It hasn't been proven, and an investigation is still going on.\n\n" +
-    "November 12th: he resigns. The finance chief, Colette Kress, becomes interim CEO, and the stock falls 14% during the day.\n\n" +
-    "November 17th: the board, the group that hires and fires a CEO, says it does not intend to bring him back. November 20th: the stock hits its low, $125.53.\n\n" +
-    "And November 23rd: the board reverses and reinstates him, after what it called \"input from senior levels of the United States government\".\n\n" +
+  say(s, ED, "2.5 min", "15 days",
+    "So here's what actually happened. Fifteen days, five dates. [point as the calendar ticks]\n\n" +
+    "- November 8th: Huang publicly apologises for being unfaithful to his wife. Then reports say one of the people involved may be linked to Chinese intelligence. That is an allegation. It hasn't been proven, and an investigation is still going on.\n" +
+    "- November 12th: he resigns. The finance chief, Colette Kress, becomes interim CEO, and the stock falls 14% during the day.\n" +
+    "- November 17th: the board, the group that hires and fires a CEO, says it does not intend to bring him back.\n" +
+    "- November 20th: the stock hits its low, $125.53.\n" +
+    "- November 23rd: the board reverses and reinstates him, after what it called \"input from senior levels of the United States government\".\n\n" +
     "Remember Aleksandr's fly, with its express wire cut? It still escaped, just slower. NVIDIA was the same. Kress kept the company running, and the chips kept shipping. But the day before he resigned, a share cost about $174. Eight days later it was $125.53: down 28%, more than a trillion dollars gone. That's what \"slower\" looked like.\n\n" +
-    "And to be clear: we're not going to speculate about anyone's private life. We're only looking at what was reported, and what it did to the company.");
+    "And to be clear: we're not going to speculate about anyone's private life. We're only looking at what was reported, and what it did to the company.",
+    { points: ["Five dates: Nov 8, 12, 17, 20, 23.", "Say \"allegation\" clearly, every time.", "Pay off the fly: slower, not dead. $174 to $125.53, down 28%."],
+      ask: ["What's an interim CEO? A temporary boss who runs the company until a permanent one is chosen.", "Who is the board? People elected by the shareholders to oversee the company. Hiring and firing the CEO is their biggest job.", "Was he found guilty of anything? No. The allegations are unproven, and the investigation is still going on."] });
 }
 
 // 21 · Flip the decision
@@ -435,11 +532,17 @@ say(divider("Act 4 · The crisis", 4, "Then, November 2026", "What happened, and
     ["Scandal", "Brakes hard. Nov 12: he resigns. Nov 17: the board says no return.", "FF6B5E"],
     ["US pressure", "The new signal, from the government. Nov 23: same board, opposite decision.", C.sky],
   ], "Fly lesson 2, the decision: one new signal changed the board's choice, as hunger changes the fly's.", { label: "One extra signal", btn: ["Flip it yourself", LINK + "board-brain/nov12.html"] });
-  say(s, ED, "2 min", "Flip the decision",
+  say(s, ED, "2.5 min", "Flip the decision",
     "Here's the strange part. The same board made two opposite decisions in six days. How?\n\n" +
     "Think back to the starving fly. Bitter food? No thanks. Add hunger, and the same fly eats it.\n\n" +
-    "[point at the board side] It's the same with the board. Record profits pushed to keep him. The scandal pushed him out, and on November 17th, that won. Then a new signal arrived: pressure from the US government. Same inputs, one extra signal, opposite decision.\n\n" +
-    "[click \"Flip it yourself\"] Let's try it. Government pressure off… [click] and on. [let the class call out what happens]");
+    "[point at the board side] The board worked the same way. Three signals:\n\n" +
+    "- Record profits: pushing to keep him, like sugar pushes the fly to eat.\n" +
+    "- The scandal: braking hard. He resigned on November 12th, and on the 17th the board said no return. The brake was winning.\n" +
+    "- US government pressure: the new signal, like hunger. Same board, same facts, one extra signal, and on November 23rd the opposite decision.\n\n" +
+    "[click \"Flip it yourself\"] Let's try it. Government pressure off… [click] and on. [let the class call out what happens]\n\n" +
+    "Nothing about Huang changed in those six days. What changed was who was pushing.",
+    { points: ["Two opposite decisions in six days: why?", "Same three-signal idea as the fly: push, brake, one extra signal.", "Close: nothing about Huang changed. What changed was who was pushing."],
+      ask: ["Is it normal for a government to weigh in on who runs a company? It's rare in the US for a private company. It happened here because NVIDIA's chips are treated as a national-security matter."] });
 }
 
 // 22 · Ethics
@@ -449,13 +552,17 @@ say(divider("Act 4 · The crisis", 4, "Then, November 2026", "What happened, and
     "Vote with your fingers: 1, 2, 3 or 4. We argue the winner: left half of the room says yes, right half says no. Remember: the allegations are reported claims, not proven facts.");
   say(s, ED, "3 min", "Four open questions",
     "So, was it right? Here are four questions nobody has answered yet. You pick which one we argue.\n\n" +
-    "One: is a CEO's private life everyone's business? An affair is private. But what if the boss of a strategic company is allegedly close to a foreign intelligence asset?\n\n" +
-    "Two: power at work. Reuters reported that one relationship was with an NVIDIA employee. Why do companies have rules about bosses and staff?\n\n" +
-    "Three: do the rules bend for giants? The US was going to take a 25% cut of chip sales to China, and a company linked to NVIDIA's chips, Megaspeed, was blacklisted.\n\n" +
-    "Four: can the board be trusted? November 17th: \"no intention\" of bringing him back. November 23rd: he's back. Investors are now suing.\n\n" +
+    "[point at each question as it appears]\n\n" +
+    "- One, privacy: is a CEO's private life everyone's business? An affair is private. But what if the boss of a strategic company is allegedly close to a foreign intelligence asset?\n" +
+    "- Two, power at work: Reuters reported that one relationship was with an NVIDIA employee. Why do companies have rules about bosses and staff?\n" +
+    "- Three, special treatment: do the rules bend for giants? The US was going to take a 25% cut of chip sales to China, and a company linked to NVIDIA's chips, Megaspeed, was blacklisted.\n" +
+    "- Four, trust: can the board be trusted? November 17th: \"no intention\" of bringing him back. November 23rd: he's back. Investors are now suing.\n\n" +
     "Vote with your fingers: one, two, three or four. [count; the most fingers wins]\n\n" +
     "Question [number] it is. Left half of the room, you argue yes. Right half, you argue no. Thirty seconds to agree your best point with your neighbours. [wait]\n\n" +
-    "Left half, your best point? [one answer] Right half? [one answer] Anyone want to answer back? [one or two more, then move on]");
+    "Left half, your best point? [one answer] Right half? [one answer] Anyone want to answer back? [one or two more, then move on]\n\n" +
+    "[if the room is quiet, start it yourself with one point for each side]",
+    { points: ["Read all four quickly; the debate is the point, not the reading.", "Let the room choose the question.", "Keep it to about 2 minutes, and stay neutral: you're the host, not a side."],
+      ask: ["Why do companies have rules about bosses and staff? Because the boss has power over the employee's job, so it's hard to know if a relationship is really equal.", "What does \"investors are suing\" mean? Shareholders filed a class-action lawsuit, saying the board's handling of the crisis cost them money."] });
 }
 
 // 23 · Quiz 2 (click reveal)
@@ -475,7 +582,8 @@ say(divider("Act 4 · The crisis", 4, "Then, November 2026", "What happened, and
   say(s, ED, "1 min", "Quiz 2",
     "Quick one. Shout it out. Who ran NVIDIA during the eleven days without Huang? A: Chris Malachowsky, a co-founder. B: Colette Kress, the finance chief. C: an official sent by the US government. D: nobody, the board voted on everything. [let them shout] [click]\n\n" +
     "It's B, Colette Kress. She was the backup route that kept NVIDIA running. And if you said A, good memory: Malachowsky co-founded NVIDIA with Huang back in 1993, but he wasn't the one chosen.\n\n" +
-    "Nicholas started us off with a question. Time to ask it again.");
+    "Nicholas started us off with a question. Time to ask it again.",
+    { points: ["Let them shout before you click.", "Praise anyone who fell for A: they remembered Act 1.", "Hand back to Nicholas for the big vote."] });
 }
 
 // ================================================================ CLOSING · ALL THREE (NICHOLAS LEADS)
@@ -499,9 +607,12 @@ startPart("Closing · all three", NIC, "The big vote again, one takeaway each, a
   say(s, NIC, "2 min", "The big vote",
     "Same statement as the start: [read it] \"A government should be allowed to help choose who runs a company like NVIDIA.\"\n\n" +
     "This time, you move. Agree: window side of the room. Disagree: door side. Before you go, here's the best case for each side.\n\n" +
-    "[point left] Agree: NVIDIA's chips are treated like weapons, so who runs it is national security. And the alleged China link was a security question, not just gossip.\n\n" +
-    "[point right] Disagree: it's a private company, so its board and shareholders should decide. And if governments can pick bosses, they can pressure any company.\n\n" +
-    "OK, go. [wait] At the start, about [first count] of you agreed. Now it's [count]. Did anyone change their mind? Why? [one opinion from each side]");
+    "- [point left] Agree: NVIDIA's chips are treated like weapons, so who runs it is national security. And the alleged China link was a security question, not just gossip.\n" +
+    "- [point right] Disagree: it's a private company, so its board and shareholders should decide. And if governments can pick bosses, they can pressure any company.\n\n" +
+    "OK, go. [wait] At the start, about [first count] of you agreed. Now it's [count]. Did anyone change their mind? Why? [one opinion from each side]\n\n" +
+    "[if nobody moved, say so: \"Nobody changed their mind. That tells you how hard this question is.\"]",
+    { points: ["Same question as slide 2, but now they move to a side of the room.", "Give both sides fairly before they move.", "Compare with the first count from the board."],
+      ask: ["Does the government choose CEOs in other countries? In some, yes. Governments often own shares in big strategic companies and have a say in who runs them."] });
 }
 
 // 25 · Takeaways
@@ -513,7 +624,8 @@ startPart("Closing · all three", NIC, "The big vote again, one takeaway each, a
     "NICHOLAS: Three things to take home, one from each of us. One, the bet. AI runs on NVIDIA because GPUs do thousands of sums at once, and one man bet the company on that sixteen years before ChatGPT.\n\n" +
     "ALEKSANDR: Two, the brain. Brains and boards both decide by weighing signals. Add one signal, like hunger or a phone call from the government, and the decision can flip.\n\n" +
     "EDWARD: Three, the power. A company worth trillions can hinge on one person, and on governments. And the story isn't over: this week Huang is answering questions from Congress, closed-door on December 1st and 2nd, and in a public Senate hearing on December 3rd.\n\n" +
-    "[Check the news the day before and update if anything changed.]");
+    "[Check the news the day before and update if anything changed.]",
+    { points: ["One takeaway each, in order: the bet, the brain, the power.", "Stand together for this slide.", "Edward ends on \"the story isn't over\"."] });
 }
 
 // 26 · Quiz 3 — phones & iPads
@@ -528,7 +640,10 @@ startPart("Closing · all three", NIC, "The big vote again, one takeaway each, a
   say(s, NIC, "4 min", "Quiz 3 and thanks",
     "Last thing: phones and iPads out. Scan the QR code, or type the address underneath. Ten questions, twenty seconds each, and faster answers score more. Everything in it came up today.\n\n" +
     "[click \"Start the quiz on screen\"; press Space to step through the questions]\n\n" +
-    "[after the final scores] Well done to [winner]. That's it from us. Thank you! Any questions? [all three answer]");
+    "[while people join] Quick tip: the questions cover all three parts, so if you were paying attention to the fly, you're in luck.\n\n" +
+    "[after the final scores] Well done to [winner]. That's it from us. Thank you! Any questions? [all three answer]",
+    { points: ["Wait until most people have joined before you start.", "Press Space to step through the questions.", "Finish with thanks and questions: all three of you answer."],
+      ask: ["If the QR code won't scan: type the address under it.", "If someone's phone dies: they can team up with a neighbour."] });
 }
 
 // 27–28 · Hidden presenter slides
@@ -545,13 +660,13 @@ pres.addSection({ title: "Presenter only" });
     T({ x: M, y: 1.1, w: W - 2 * M, h: 5.8, fontFace: F.body, fontSize: 14, color: C.text, valign: "top", objectName: nm("static") }));
 }
 {
-  const s = slide("Presenter only", "LIGHT", { act: "For the presenter (hidden) · who says what, about 45 minutes" });
+  const s = slide("Presenter only", "LIGHT", { act: "For the presenter (hidden) · who says what, about 50 minutes" });
   hidden.add(slideNo);
   const rows = [
-    ["1–7", NIC, "Title, quick vote, stock story, Act 1: journey, the bets, quiz 1", "9"],
-    ["8–12", ALEK, "Act 2: CPU vs GPU race, guess the $5 trillion stack, the money, two risks", "6.5"],
-    ["13–17", ALEK, "Act 3: why a fly, the fly brain, how a fly decides, the fly lab", "9.5"],
-    ["18–23", ED, "Act 4: trading game, 15 days, flip the decision, four questions, quiz 2", "12.5"],
+    ["1–7", NIC, "Title, quick vote, stock story, Act 1: journey, the bets, quiz 1", "11"],
+    ["8–12", ALEK, "Act 2: CPU vs GPU race, guess the $5 trillion stack, the money, two risks", "7"],
+    ["13–17", ALEK, "Act 3: why a fly, the fly brain, how a fly decides, the fly lab", "10"],
+    ["18–23", ED, "Act 4: trading game, 15 days, flip the decision, four questions, quiz 2", "13.5"],
     ["24–26", "All three", "Big vote and phone quiz (Nicholas), one takeaway each", "7.5"],
   ];
   rows.forEach(([a, who, b2, c], i) => {
@@ -635,7 +750,9 @@ function writeScripts() {
     md.push("---", "", `## ${p.title} · ${p.lead}`, "", p.summary, "");
     for (const x of p.slides) {
       md.push(`### Slide ${x.no} · ${x.label}`, "", `**${x.who}** · about ${x.time}`, "");
+      if (x.points.length) md.push("**Key points**", "", ...x.points.map((p) => "- " + p), "");
       md.push(x.text.replace(/\[([^\]]+)\]/g, "_[$1]_").replace(/^(NICHOLAS|ALEKSANDR|EDWARD):/gm, "**$1:**"), "");
+      if (x.ask.length) md.push("**If someone asks**", "", ...x.ask.map((p) => "- " + p), "");
     }
   }
   fs.writeFileSync(path.join(__dirname, "speaker-scripts.md"), md.join("\n"));
@@ -674,14 +791,21 @@ function writeSpeakerFiles(mins) {
           const yours = m[1] === who.toUpperCase();
           return `<p class="${yours ? "yours" : "other"}"><b>${m[1][0] + m[1].slice(1).toLowerCase()}:</b> ${fmt(m[2])}</p>`;
         }).join("");
-      } else text = x.text.split("\n\n").map((para) => `<p>${fmt(para).replace(/\n/g, "<br>")}</p>`).join("");
-      return `<section><h2><span class="no">Slide ${x.no}</span> ${esc(x.label)} <span class="time">about ${x.time}</span></h2>${text}</section>`;
+      } else text = x.text.split("\n\n").map((para) => {
+        const lines = para.split("\n");
+        if (lines.every((l) => l.startsWith("- "))) return `<ul class="say">${lines.map((l) => `<li>${fmt(l.slice(2))}</li>`).join("")}</ul>`;
+        return `<p>${fmt(para).replace(/\n/g, "<br>")}</p>`;
+      }).join("");
+      const box = (cls, head, xs) => (xs && xs.length ? `<div class="${cls}"><b>${head}</b><ul>${xs.map((p) => `<li>${fmt(p)}</li>`).join("")}</ul></div>` : "");
+      return `<section><h2><span class="no">Slide ${x.no}</span> ${esc(x.label)} <span class="time">about ${x.time}</span></h2>${box("points", "Key points", x.points)}${text}${box("ask", "If someone asks", x.ask)}</section>`;
     }).join("");
     const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Script: ${who}</title><style>
 @page{size:A4;margin:16mm 18mm}body{font:12pt/1.55 "Segoe UI",system-ui,sans-serif;color:#1d1f22;max-width:44em;margin:2em auto;padding:0 1em}
 h1{font-size:22pt;margin:0}.sub{color:#5f6368;margin:.2em 0 1.2em}ul.cues{background:#f1f5ea;border-left:4px solid #3F8F00;padding:.7em 1em .7em 2em;margin:0 0 1.5em}
 section{break-inside:avoid-page;border-top:1px solid #ddd;padding-top:.6em;margin-top:1.1em}h2{font-size:13pt;margin:0 0 .4em}.no{color:#3F8F00}.time{font-weight:400;color:#888;font-size:10pt;margin-left:.4em}
-p{margin:.45em 0}.cue{color:#8a6d00;font-style:italic;font-size:10.5pt}.other{color:#888}.yours{background:#fff6cc;padding:.2em .4em}
+p{margin:.45em 0}.cue{color:#8a6d00;font-style:italic;font-size:10.5pt}
+.points,.ask{border-radius:8px;padding:.45em .9em;margin:.5em 0 .7em;font-size:11pt}.points{background:#eef4ff;border-left:4px solid #3b6fd8}.ask{background:#f4f4f4;border-left:4px solid #9aa0a6;color:#444}
+.points b,.ask b{font-size:9pt;letter-spacing:.08em;text-transform:uppercase}.points ul,.ask ul{margin:.25em 0 .1em;padding-left:1.3em}ul.say{margin:.4em 0;padding-left:1.4em}ul.say li{margin:.2em 0}.other{color:#888}.yours{background:#fff6cc;padding:.2em .4em}
 </style></head><body><h1>Your script: ${who}</h1><p class="sub">NVIDIA, Jensen Huang and a fruit fly · slides ${slides.map((x) => x.no).join(", ")} · about ${total} minutes of the talk. Text in <span class="cue">[brackets]</span> is what to do, not what to say.</p>
 <ul class="cues">${cues.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>${body}</body></html>`;
     const base = path.join(dir, `Script - ${who}`);
